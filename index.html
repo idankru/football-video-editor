@@ -232,8 +232,8 @@ body.running .norun{opacity:.4;pointer-events:none}
   <details class="panel">
     <summary>כרטיס פתיחה</summary>
     <label class="chk"><input type="checkbox" id="inon"> הוסף כרטיס פתיחה לסרטון</label>
-    <label class="f">כותרת<input type="text" id="ititle" placeholder="שם השחקן או המשחק"></label>
-    <label class="f">כותרת משנה<input type="text" id="isub" placeholder="למשל: נגד הפועל, מחזור 12"></label>
+    <label class="f">כותרת<input type="text" id="ititle" placeholder="לא חובה כשיש תמונה"></label>
+    <label class="f">כותרת משנה<input type="text" id="isub" placeholder="לא חובה"></label>
     <div class="g2">
       <label class="f">משך: <span id="idurv"></span><input type="range" id="idur" min="1" max="10" step="0.5"></label>
       <label class="f">מיקום הטקסט<select id="itpos"><option value="top">למעלה</option><option value="center">מרכז</option><option value="bottom">למטה</option></select></label>
@@ -375,18 +375,19 @@ function drawCard(k){
   if(I.bgm==='color'){ctx.fillStyle=I.bg;ctx.fillRect(0,0,W,H)}
   else{const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#14603b');g.addColorStop(1,'#0a3420');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
     ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=u*.3;ctx.beginPath();ctx.arc(W/2,H/2,H*.22,0,Math.PI*2);ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke()}
-  ctx.globalAlpha=k;
+  ctx.globalAlpha=k;const hasText=!!(I.title||I.sub);
   if(introImg&&introImg.width){
     const iw=introImg.width,ih=introImg.height;
-    if(I.full){const sc=Math.max(W/iw,H/ih);ctx.drawImage(introImg,(W-iw*sc)/2,(H-ih*sc)/2,iw*sc,ih*sc);ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillRect(0,0,W,H)}
+    if(I.full){const sc=Math.max(W/iw,H/ih);ctx.drawImage(introImg,(W-iw*sc)/2,(H-ih*sc)/2,iw*sc,ih*sc);if(hasText){ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(0,0,W,H)}}
     else{let h=I.is*H,w=h*iw/ih;if(w>W*.95){w=W*.95;h=w*ih/iw}ctx.drawImage(introImg,I.ix*W-w/2,I.iy*H-h/2,w,h);
       if(S.cardPrev){ctx.strokeStyle='#ffc61a';ctx.setLineDash([u,u*.7]);ctx.lineWidth=u*.25;ctx.strokeRect(I.ix*W-w/2,I.iy*H-h/2,w,h);ctx.setLineDash([])}}
   }
+  if(!hasText&&introImg){ctx.restore();return}
   const cy=I.tpos==='top'?H*.2:I.tpos==='bottom'?H*.76:H/2;
   ctx.textAlign='center';ctx.direction='rtl';ctx.textBaseline='middle';
   if(introImg&&I.full){ctx.shadowColor='rgba(0,0,0,.8)';ctx.shadowBlur=u}
-  ctx.fillStyle='#fff';ctx.font=`800 ${Math.round(6*u)}px Rubik,sans-serif`;ctx.fillText(I.title||'קטעים נבחרים',W/2,cy-3*u,W*.9);
-  ctx.shadowBlur=0;ctx.fillStyle='#ffc61a';ctx.fillRect(W/2-6*u,cy+2*u,12*u,.6*u);
+  if(I.title||!introImg){ctx.fillStyle='#fff';ctx.font=`800 ${Math.round(6*u)}px Rubik,sans-serif`;ctx.fillText(I.title||'קטעים נבחרים',W/2,cy-3*u,W*.9);
+  ctx.shadowBlur=0;ctx.fillStyle='#ffc61a';ctx.fillRect(W/2-6*u,cy+2*u,12*u,.6*u)}
   if(I.sub){if(introImg&&I.full)ctx.shadowBlur=u;ctx.fillStyle='#e4f0e8';ctx.font=`500 ${Math.round(3*u)}px Rubik,sans-serif`;ctx.fillText(I.sub,W/2,cy+7*u,W*.9)}
   ctx.restore();
 }
@@ -572,7 +573,7 @@ function formUI(){
   $('#idur').value=I.dur;$('#idurv').textContent=I.dur+' שנ׳';$('#itpos').value=I.tpos;$('#ibgm').value=I.bgm;$('#ibg').value=I.bg;
   $('#ifull').checked=I.full;$('#isize').value=I.is;$('#isizev').textContent=Math.round(I.is*100)+'%';
   $('#iimgopts').style.display=introImg?'block':'none';$('#iimgdel').hidden=!introImg;$('#isize').disabled=I.full;
-  $('#inote').textContent=introImg?(I.full?'התמונה ממלאת את כל הכרטיס, והטקסט מופיע מעליה.':'במצב עריכה, גרור את התמונה על המסך למקום שאתה רוצה.'):'אפשר להוסיף לוגו של הקבוצה או תמונה של השחקן.';
+  $('#inote').textContent=introImg?(I.full?'התמונה ממלאת את כל הכרטיס. בלי כותרת היא מוצגת נקייה, בלי הכהיה.':'במצב עריכה, גרור את התמונה על המסך למקום שאתה רוצה.'):'אפשר להוסיף לוגו של הקבוצה או תמונה של השחקן.';
   modeUI();
 }
 $('#sbon').onchange=e=>{S.sb.on=e.target.checked;save()};
