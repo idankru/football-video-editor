@@ -234,6 +234,27 @@ body.running .norun{opacity:.4;pointer-events:none}
     <label class="chk"><input type="checkbox" id="inon"> הוסף כרטיס פתיחה לסרטון</label>
     <label class="f">כותרת<input type="text" id="ititle" placeholder="שם השחקן או המשחק"></label>
     <label class="f">כותרת משנה<input type="text" id="isub" placeholder="למשל: נגד הפועל, מחזור 12"></label>
+    <div class="g2">
+      <label class="f">משך: <span id="idurv"></span><input type="range" id="idur" min="1" max="10" step="0.5"></label>
+      <label class="f">מיקום הטקסט<select id="itpos"><option value="top">למעלה</option><option value="center">מרכז</option><option value="bottom">למטה</option></select></label>
+    </div>
+    <div class="g2">
+      <label class="f">רקע<select id="ibgm"><option value="pitch">מגרש ירוק</option><option value="color">צבע אחיד</option></select></label>
+      <label class="f">צבע הרקע<input type="color" id="ibg"></label>
+    </div>
+    <div class="bar" style="margin-top:0">
+      <label class="btn">הוסף תמונה או לוגו<input type="file" id="iimg" accept="image/*" hidden></label>
+      <button id="iimgdel">הסר תמונה</button>
+    </div>
+    <div id="iimgopts">
+      <label class="chk"><input type="checkbox" id="ifull"> התמונה כרקע מלא</label>
+      <label class="f">גודל התמונה: <span id="isizev"></span><input type="range" id="isize" min="0.08" max="1" step="0.02"></label>
+    </div>
+    <div class="bar">
+      <button id="iprev">ערוך את הכרטיס על המסך</button>
+      <button id="iplay">נגן את הפתיחה</button>
+    </div>
+    <p class="note" id="inote">במצב עריכה, גרור את התמונה על המסך למקום שאתה רוצה.</p>
   </details>
 </aside>
 </div>
@@ -251,7 +272,7 @@ const FR=1/25;
 let key=null,frameFn=null,run=null,aCtx=null,aDest=null,dl=null,resBlob=null,resExt='webm',dragTL=false,pd=null,undo=null;
 const S={clips:[],sel:-1,inT:null,outT:null,spot:false,capMode:false,
   sb:{on:true,home:'מכבי יפו',away:'אורחת',hs:0,as:0,kick:null,off:0},
-  intro:{on:false,title:'',sub:''},aud:true,res:0,fps:30,
+  intro:{on:false,title:'',sub:'',dur:3,tpos:'center',bgm:'pitch',bg:'#0f4a2e',ix:.5,iy:.28,is:.3,full:false},cardPrev:false,aud:true,res:0,fps:30,
   cst:{size:1,color:'#ffffff',bgOn:true,bg:'#08180f',bgA:.88,bar:true,barColor:'#ffc61a',align:'right',bold:true},defPos:{x:null,y:null}};
 try{const g=JSON.parse(localStorage.getItem('fve:style')||'null');if(g){Object.assign(S.cst,g.cst||{});Object.assign(S.defPos,g.defPos||{})}}catch(e){}
 function saveStyle(){try{localStorage.setItem('fve:style',JSON.stringify({cst:S.cst,defPos:S.defPos}))}catch(e){}}
@@ -348,16 +369,28 @@ function capOf(c,force){
   const own=c.cx!=null;
   return{t:c.cap||'כיתוב לדוגמה',x:own?c.cx:S.defPos.x,y:own?c.cy:S.defPos.y,st:c.st||S.cst};
 }
+let introImg=null;
 function drawCard(k){
-  const W=cv.width,H=cv.height,u=W/100;ctx.save();
-  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#14603b');g.addColorStop(1,'#0a3420');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=u*.3;ctx.beginPath();ctx.arc(W/2,H/2,H*.22,0,Math.PI*2);ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke();
-  ctx.globalAlpha=k;ctx.textAlign='center';ctx.direction='rtl';ctx.textBaseline='middle';
-  ctx.fillStyle='#fff';ctx.font=`800 ${Math.round(6*u)}px Rubik,sans-serif`;ctx.fillText(S.intro.title||'קטעים נבחרים',W/2,H/2-3*u,W*.9);
-  ctx.fillStyle='#ffc61a';ctx.fillRect(W/2-6*u,H/2+2*u,12*u,.6*u);
-  if(S.intro.sub){ctx.fillStyle='#d7ebde';ctx.font=`500 ${Math.round(3*u)}px Rubik,sans-serif`;ctx.fillText(S.intro.sub,W/2,H/2+7*u,W*.9)}
+  const W=cv.width,H=cv.height,u=W/100,I=S.intro;ctx.save();
+  if(I.bgm==='color'){ctx.fillStyle=I.bg;ctx.fillRect(0,0,W,H)}
+  else{const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#14603b');g.addColorStop(1,'#0a3420');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=u*.3;ctx.beginPath();ctx.arc(W/2,H/2,H*.22,0,Math.PI*2);ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke()}
+  ctx.globalAlpha=k;
+  if(introImg&&introImg.width){
+    const iw=introImg.width,ih=introImg.height;
+    if(I.full){const sc=Math.max(W/iw,H/ih);ctx.drawImage(introImg,(W-iw*sc)/2,(H-ih*sc)/2,iw*sc,ih*sc);ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillRect(0,0,W,H)}
+    else{let h=I.is*H,w=h*iw/ih;if(w>W*.95){w=W*.95;h=w*ih/iw}ctx.drawImage(introImg,I.ix*W-w/2,I.iy*H-h/2,w,h);
+      if(S.cardPrev){ctx.strokeStyle='#ffc61a';ctx.setLineDash([u,u*.7]);ctx.lineWidth=u*.25;ctx.strokeRect(I.ix*W-w/2,I.iy*H-h/2,w,h);ctx.setLineDash([])}}
+  }
+  const cy=I.tpos==='top'?H*.2:I.tpos==='bottom'?H*.76:H/2;
+  ctx.textAlign='center';ctx.direction='rtl';ctx.textBaseline='middle';
+  if(introImg&&I.full){ctx.shadowColor='rgba(0,0,0,.8)';ctx.shadowBlur=u}
+  ctx.fillStyle='#fff';ctx.font=`800 ${Math.round(6*u)}px Rubik,sans-serif`;ctx.fillText(I.title||'קטעים נבחרים',W/2,cy-3*u,W*.9);
+  ctx.shadowBlur=0;ctx.fillStyle='#ffc61a';ctx.fillRect(W/2-6*u,cy+2*u,12*u,.6*u);
+  if(I.sub){if(introImg&&I.full)ctx.shadowBlur=u;ctx.fillStyle='#e4f0e8';ctx.font=`500 ${Math.round(3*u)}px Rubik,sans-serif`;ctx.fillText(I.sub,W/2,cy+7*u,W*.9)}
   ctx.restore();
 }
+try{const d=localStorage.getItem('fve:introimg');if(d){const im=new Image();im.onload=()=>{introImg=im;formUI()};im.src=d}}catch(e){}
 function editOpts(){
   const c=S.clips[S.sel],t=v.currentTime,o={};
   if(c&&t>=c.a-.05&&t<=c.b+.05){o.cap=capOf(c);if(c.spot&&(S.spot||(v.paused&&Math.abs(t-c.spot.t)<.2)))o.spot={...c.spot,name:c.name}}
@@ -366,7 +399,7 @@ function editOpts(){
   return o;
 }
 function loop(){
-  if(v.readyState>=2||frameFn)render(frameFn?frameFn():editOpts());
+  if(v.readyState>=2||frameFn)render(frameFn?frameFn():S.cardPrev?{card:true,k:1}:editOpts());
   if(!dragTL)$('#tl').value=v.currentTime;
   $('#tc').textContent=fmt(v.currentTime)+' / '+fmt(v.duration);
   requestAnimationFrame(loop);
@@ -397,17 +430,18 @@ $('#quick').onclick=()=>{if(v.src)addClip(v.currentTime-6,v.currentTime+4)};
 
 /* ---------- spotlight on canvas ---------- */
 const pos=e=>{const r=cv.getBoundingClientRect();return{x:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),y:Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))}};
-let pdc=false;
+let pdc=false,pdi=false;
 cv.onpointerdown=e=>{
+  if(S.cardPrev){if(introImg&&!S.intro.full){const p=pos(e);S.intro.ix=p.x;S.intro.iy=p.y;pdi=true;cv.setPointerCapture(e.pointerId);e.preventDefault()}return}
   if(S.capMode){const c=S.clips[S.sel];if(!c)return;const p=pos(e);c.cx=p.x;c.cy=p.y;pdc=true;cv.setPointerCapture(e.pointerId);e.preventDefault();return}
   if(!S.spot){togglePlay();return}
   const c=S.clips[S.sel];if(!c)return;
   const p=pos(e);let t=Math.min(Math.max(v.currentTime,c.a),c.b);
   c.spot={r:c.spot?.r||.05,x:p.x,y:p.y,ax:null,ay:null,t};pd=p;cv.setPointerCapture(e.pointerId);e.preventDefault();
 };
-cv.onpointermove=e=>{if(pdc){const c=S.clips[S.sel],p=pos(e);c.cx=p.x;c.cy=p.y;return}if(!pd)return;const c=S.clips[S.sel];const p=pos(e);
+cv.onpointermove=e=>{if(pdi){const p=pos(e);S.intro.ix=p.x;S.intro.iy=p.y;return}if(pdc){const c=S.clips[S.sel],p=pos(e);c.cx=p.x;c.cy=p.y;return}if(!pd)return;const c=S.clips[S.sel];const p=pos(e);
   if(Math.hypot(p.x-pd.x,(p.y-pd.y)*cv.height/cv.width)>.05){c.spot.ax=p.x;c.spot.ay=p.y}else c.spot.ax=c.spot.ay=null};
-cv.onpointerup=()=>{if(pdc){pdc=false;save();clipsUI();return}if(!pd)return;pd=null;save();clipsUI()};
+cv.onpointerup=()=>{if(pdi){pdi=false;save();return}if(pdc){pdc=false;save();clipsUI();return}if(!pd)return;pd=null;save();clipsUI()};
 
 /* ---------- clip list ---------- */
 function marksUI(){
@@ -421,7 +455,7 @@ function clipsUI(){
   $('#selrow').style.display=S.clips.length>1?'flex':'none';
   $('#bulk').classList.toggle('show',nk>0);$('#bn').textContent=nk===1?'קטע אחד נבחר':nk+' קטעים נבחרים';
   $('#bcopy').hidden=!(S.clips[S.sel]&&S.clips[S.sel].cx!=null);
-  document.body.classList.toggle('spot',S.spot||S.capMode);$('.hint').textContent=S.capMode?'לחץ או גרור כדי למקם את הכיתוב':'לחץ על השחקן לסימון · גרור כדי לצייר חץ';
+  modeUI();if(0)$('.hint').textContent=S.capMode?'לחץ או גרור כדי למקם את הכיתוב':'לחץ על השחקן לסימון · גרור כדי לצייר חץ';
   $('#clips').innerHTML=S.clips.length?S.clips.map((c,i)=>{const on=i===S.sel;return `<li class="clip ${on?'on':''}" data-i="${i}">
    <div class="r1"><input type="checkbox" class="ck" data-a="chk" ${c.chk?'checked':''} aria-label="בחר קטע ${i+1}"><button class="num" data-a="sel">${i+1}</button>
    <span class="t" data-a="sel">${fmt(c.a)} – ${fmt(c.b)} · ${((c.b-c.a)/c.speed).toFixed(1)}s<em>${esc(c.cap||c.name||'ללא כיתוב')}${c.spot?' · שחקן מסומן':''}${c.speed!=1?' · הילוך איטי':''}</em></span>
@@ -451,11 +485,11 @@ function clipsUI(){
   marksUI();styleUI();
 }
 $('#clips').onclick=e=>{
-  const b=e.target.closest('[data-a]');if(!b||run)return;
+  const b=e.target.closest('[data-a]');if(!b||run)return;S.cardPrev=false;
   const i=+b.closest('.clip').dataset.i,c=S.clips[i],a=b.dataset.a;
   if(a==='chk'){c.chk=b.checked;save();clipsUI();return}
   if(a==='sel'){if(S.sel!==i){S.sel=i;S.spot=S.capMode=false}v.pause();v.currentTime=c.spot?c.spot.t:c.a}
-  else if(a==='play'){S.sel=i;S.spot=S.capMode=false;playSeq([c],false)}
+  else if(a==='play'){S.sel=i;S.spot=S.capMode=false;playSeq([c],false,false)}
   else if(a==='up'&&i>0){[S.clips[i-1],S.clips[i]]=[c,S.clips[i-1]];S.sel=i-1}
   else if(a==='down'&&i<S.clips.length-1){[S.clips[i+1],S.clips[i]]=[c,S.clips[i+1]];S.sel=i+1}
   else if(a==='del'){S.clips.splice(i,1);S.sel=Math.min(S.sel,S.clips.length-1);S.spot=S.capMode=false;toast('הקטע נמחק',()=>{S.clips.splice(i,0,c);S.sel=i;save();clipsUI()})}
@@ -477,6 +511,11 @@ $('#clips').oninput=e=>{
   save();
 };
 
+function modeUI(){
+  document.body.classList.toggle('spot',S.spot||S.capMode||S.cardPrev);
+  $('.hint').textContent=S.cardPrev?(introImg&&!S.intro.full?'גרור את התמונה למקום הרצוי':'עריכת כרטיס הפתיחה'):S.capMode?'לחץ או גרור כדי למקם את הכיתוב':'לחץ על השחקן לסימון · גרור כדי לצייר חץ';
+  $('#iprev').textContent=S.cardPrev?'סיים עריכת כרטיס':'ערוך את הכרטיס על המסך';$('#iprev').classList.toggle('on',S.cardPrev);
+}
 /* ---------- caption style ---------- */
 const stT=()=>{const c=S.clips[S.sel];return c&&c.st?c.st:S.cst};
 const STK=['size','color','bgOn','bg','bgA','bar','barColor','align','bold'];
@@ -529,7 +568,12 @@ document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{
 function formUI(){
   $('#sbon').checked=S.sb.on;$('#home').value=S.sb.home;$('#away').value=S.sb.away;$('#hs').textContent=S.sb.hs;$('#as').textContent=S.sb.as;$('#off').value=S.sb.off;
   $('#kinfo').textContent=S.sb.kick==null?'השעון לא מוצג. עצור על שריקת הפתיחה בסרטון ולחץ "שריקת פתיחה כאן".':'שריקת הפתיחה ב־'+fmt(S.sb.kick)+' בסרטון. השעון רץ לפי הזמן בסרטון, גם בקטעים.';
-  $('#inon').checked=S.intro.on;$('#ititle').value=S.intro.title;$('#isub').value=S.intro.sub;
+  const I=S.intro;$('#inon').checked=I.on;$('#ititle').value=I.title;$('#isub').value=I.sub;
+  $('#idur').value=I.dur;$('#idurv').textContent=I.dur+' שנ׳';$('#itpos').value=I.tpos;$('#ibgm').value=I.bgm;$('#ibg').value=I.bg;
+  $('#ifull').checked=I.full;$('#isize').value=I.is;$('#isizev').textContent=Math.round(I.is*100)+'%';
+  $('#iimgopts').style.display=introImg?'block':'none';$('#iimgdel').hidden=!introImg;$('#isize').disabled=I.full;
+  $('#inote').textContent=introImg?(I.full?'התמונה ממלאת את כל הכרטיס, והטקסט מופיע מעליה.':'במצב עריכה, גרור את התמונה על המסך למקום שאתה רוצה.'):'אפשר להוסיף לוגו של הקבוצה או תמונה של השחקן.';
+  modeUI();
 }
 $('#sbon').onchange=e=>{S.sb.on=e.target.checked;save()};
 $('#home').oninput=e=>{S.sb.home=e.target.value;save()};
@@ -541,6 +585,27 @@ $('#kclr').onclick=()=>{S.sb.kick=null;save();formUI()};
 $('#inon').onchange=e=>{S.intro.on=e.target.checked;save()};
 $('#ititle').oninput=e=>{S.intro.title=e.target.value;save()};
 $('#isub').oninput=e=>{S.intro.sub=e.target.value;save()};
+$('#idur').oninput=e=>{S.intro.dur=+e.target.value;$('#idurv').textContent=S.intro.dur+' שנ׳';save()};
+$('#itpos').onchange=e=>{S.intro.tpos=e.target.value;save()};
+$('#ibgm').onchange=e=>{S.intro.bgm=e.target.value;save()};
+$('#ibg').oninput=e=>{S.intro.bg=e.target.value;S.intro.bgm='color';$('#ibgm').value='color';save()};
+$('#ifull').onchange=e=>{S.intro.full=e.target.checked;save();formUI()};
+$('#isize').oninput=e=>{S.intro.is=+e.target.value;$('#isizev').textContent=Math.round(S.intro.is*100)+'%';save()};
+$('#iimg').onchange=e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const im=new Image();im.onload=()=>{
+    const mx=1600,sc=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');
+    c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    const png=/png|svg|gif|webp/.test(f.type),d=c.toDataURL(png?'image/png':'image/jpeg',.9);
+    const out=new Image();out.onload=()=>{introImg=out;S.intro.on=true;if(v.src){S.cardPrev=true}save();formUI();toast('התמונה נוספה לכרטיס הפתיחה')};out.src=d;
+    try{localStorage.setItem('fve:introimg',d)}catch(err){toast('התמונה נוספה, אבל גדולה מכדי להישמר לפעם הבאה')}
+    URL.revokeObjectURL(im.src);
+  };im.onerror=()=>toast('לא הצלחתי לפתוח את התמונה');im.src=URL.createObjectURL(f);
+};
+$('#iimgdel').onclick=()=>{introImg=null;try{localStorage.removeItem('fve:introimg')}catch(e){}formUI()};
+$('#iprev').onclick=()=>{if(!v.src)return toast('בחר סרטון קודם');if(run)return;S.cardPrev=!S.cardPrev;S.spot=S.capMode=false;v.pause();clipsUI();modeUI()};
+$('#iplay').onclick=async()=>{if(!v.src)return toast('בחר סרטון קודם');if(run)return;S.cardPrev=false;modeUI();const tok={stop:false};run=tok;document.body.classList.add('running');
+  try{await introHold(tok)}finally{frameFn=null;run=null;document.body.classList.remove('running')}};
 $('#aud').onchange=e=>{S.aud=e.target.checked};
 $('#qres').onchange=e=>{S.res=+e.target.value;sizeCanvas()};
 $('#qfps').onchange=e=>{S.fps=+e.target.value;sizeCanvas()};
@@ -560,15 +625,16 @@ $('#stop').onclick=stopSeq;
 $('#prev').onclick=()=>playSeq(S.clips,false);
 $('#exp').onclick=()=>playSeq(S.clips,true);
 
-async function playSeq(list,record){
+async function introHold(tok){const d=S.intro.dur||3;await hold(d*1000,f=>{const t=f*d;return{card:true,k:Math.max(0,Math.min(1,t/.4,(d-t)/.4))}},tok)}
+async function playSeq(list,record,withIntro=true){
   if(!v.src||!list.length)return toast('אין קטעים. הוסף קטע קודם.');
   if(record&&(!window.MediaRecorder||!cv.captureStream))return toast('הדפדפן הזה לא תומך בייצוא. נסה Chrome או Safari עדכני.');
   stopSeq();await frame();
   const tok={stop:false};run=tok;v.pause();S.spot=S.capMode=false;clipsUI();
   if(record)ensureAudio();
   document.body.classList.add('running');
-  const intro=S.intro.on&&list.length>1,FZ=1900;
-  const total=list.reduce((s,c)=>s+(c.b-c.a)/c.speed+(c.spot?FZ/1000:0),0)+(intro?2.6:0);
+  const intro=S.intro.on&&withIntro,FZ=1900;S.cardPrev=false;modeUI();
+  const total=list.reduce((s,c)=>s+(c.b-c.a)/c.speed+(c.spot?FZ/1000:0),0)+(intro?(S.intro.dur||3):0);
   let rec=null,chunks=[],mime='',t0=performance.now(),pausedFor=0;
   const pg=setInterval(()=>{$('#pg').style.width=Math.min(100,(performance.now()-t0-pausedFor)/1000/total*100)+'%'},250);
   try{
@@ -582,7 +648,7 @@ async function playSeq(list,record){
       rec.start(500);
     }
     t0=performance.now();
-    if(intro)await hold(2600,k=>({card:true,k:Math.min(1,k*5,(1-k)*6)}),tok);
+    if(intro)await introHold(tok);
     for(const c of list){
       if(tok.stop)break;
       if(Math.abs(v.currentTime-c.a)>.05){const p0=performance.now();if(rec&&rec.state==='recording')rec.pause();await seek(c.a);await wait(80);if(rec&&rec.state==='paused')rec.resume();pausedFor+=performance.now()-p0}
