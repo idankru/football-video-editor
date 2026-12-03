@@ -57,6 +57,9 @@ button:disabled{opacity:.45;cursor:default}
 details.panel summary{font-weight:700;font-size:18px;cursor:pointer;min-height:32px}
 details.panel[open] summary{margin-bottom:10px}
 label.f{display:grid;gap:4px;font-size:14px;color:var(--mute);margin-bottom:10px}
+textarea{font:inherit;font-size:16px;min-height:64px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;resize:vertical;line-height:1.4}
+input[type=color]{width:100%;height:44px;padding:3px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+input[type=range]{width:100%;accent-color:var(--pitch)}
 input[type=text],input[type=number],select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}
 .chk input{width:22px;height:22px;accent-color:var(--pitch)}
@@ -135,10 +138,9 @@ body.running .norun{opacity:.4;pointer-events:none}
     <div class="selrow" id="selrow"><button data-b="all">בחר הכל</button><button data-b="none">נקה בחירה</button></div>
     <div class="bulk" id="bulk">
       <div class="bh"><b id="bn">0 קטעים נבחרים</b></div>
-      <label class="f">כיתוב לכל הנבחרים<input type="text" id="bcap" placeholder="ריק = בלי שינוי"></label>
-      <div class="g3" style="margin-top:0">
+      <label class="f">כיתוב לכל הנבחרים (Enter = שורה חדשה)<textarea id="bcap" rows="2" placeholder="ריק = בלי שינוי"></textarea></label>
+      <div class="g2">
         <label class="f">מהירות<select id="bspd"><option value="">בלי שינוי</option><option value="1">רגילה</option><option value="0.75">0.75</option><option value="0.5">0.5</option><option value="0.25">0.25</option></select></label>
-        <label class="f">גודל כיתוב<select id="bcs"><option value="">בלי שינוי</option><option value="0.75">קטן</option><option value="1">בינוני</option><option value="1.35">גדול</option><option value="1.8">ענק</option></select></label>
         <label class="f">שם שחקן<input type="text" id="bname" placeholder="בלי שינוי"></label>
       </div>
       <div class="g3" style="margin-top:0">
@@ -161,6 +163,29 @@ body.running .norun{opacity:.4;pointer-events:none}
     </div>
     <ul id="clips"></ul>
   </section>
+
+  <details class="panel" open>
+    <summary>סגנון כיתוב</summary>
+    <p class="note" id="stwho" style="margin:0 0 8px"></p>
+    <label class="chk" id="stownw"><input type="checkbox" id="stown"> סגנון נפרד רק לקטע <span id="stnum"></span></label>
+    <label class="f">גודל גופן: <span id="stsv"></span><input type="range" id="st-size" min="0.5" max="2.5" step="0.05"></label>
+    <div class="g3" style="margin-top:0">
+      <label class="f">צבע טקסט<input type="color" id="st-color"></label>
+      <label class="f">יישור<select id="st-align"><option value="right">ימין</option><option value="center">מרכז</option><option value="left">שמאל</option></select></label>
+      <label class="f">משקל<select id="st-bold"><option value="1">מודגש</option><option value="0">רגיל</option></select></label>
+    </div>
+    <div class="g2">
+      <label class="chk"><input type="checkbox" id="st-bgOn"> רקע לטקסט</label>
+      <label class="chk"><input type="checkbox" id="st-bar"> פס צבעוני בצד</label>
+    </div>
+    <div class="g3" style="margin-top:0">
+      <label class="f">צבע רקע<input type="color" id="st-bg"></label>
+      <label class="f">שקיפות רקע<input type="range" id="st-bgA" min="0.2" max="1" step="0.05"></label>
+      <label class="f">צבע הפס<input type="color" id="st-barColor"></label>
+    </div>
+    <div class="bar" style="margin-top:0"><button id="defpos">מיקום הקטע הפתוח לכל הקטעים</button><button id="defdown">כולם למטה (ברירת מחדל)</button></div>
+    <p class="note">הסגנון נשמר וחל גם על סרטונים הבאים. קטע שמיקמת בו כיתוב ידנית שומר על המיקום שלו.</p>
+  </details>
 
   <section class="panel">
     <h2>ייצוא</h2>
@@ -226,7 +251,10 @@ const FR=1/25;
 let key=null,frameFn=null,run=null,aCtx=null,aDest=null,dl=null,resBlob=null,resExt='webm',dragTL=false,pd=null,undo=null;
 const S={clips:[],sel:-1,inT:null,outT:null,spot:false,capMode:false,
   sb:{on:true,home:'מכבי יפו',away:'אורחת',hs:0,as:0,kick:null,off:0},
-  intro:{on:false,title:'',sub:''},aud:true,res:0,fps:30};
+  intro:{on:false,title:'',sub:''},aud:true,res:0,fps:30,
+  cst:{size:1,color:'#ffffff',bgOn:true,bg:'#08180f',bgA:.88,bar:true,barColor:'#ffc61a',align:'right',bold:true},defPos:{x:null,y:null}};
+try{const g=JSON.parse(localStorage.getItem('fve:style')||'null');if(g){Object.assign(S.cst,g.cst||{});Object.assign(S.defPos,g.defPos||{})}}catch(e){}
+function saveStyle(){try{localStorage.setItem('fve:style',JSON.stringify({cst:S.cst,defPos:S.defPos}))}catch(e){}}
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=t=>{t=Math.max(0,t||0);const m=Math.floor(t/60),s=Math.floor(t%60),d=Math.floor(t%1*10);return m+':'+String(s).padStart(2,'0')+'.'+d};
@@ -296,18 +324,29 @@ function drawSB(){
   if(cw){const t=Math.max(0,v.currentTime-sb.kick)+(+sb.off||0)*60;ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(x+nw*2+sw,y,cw,h);ctx.fillStyle='#fff';ctx.direction='ltr';ctx.fillText(clk(t),x+nw*2+sw+cw/2,y+h/2+1)}
   ctx.restore();
 }
+const hexA=(h,a)=>{const n=parseInt((h||'#000000').slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
 function drawCap(o){
-  const W=cv.width,H=cv.height,b=W/100,u=b*(o.s||1);ctx.save();
-  ctx.font=`700 ${Math.round(2.8*u)}px Rubik,sans-serif`;ctx.direction='rtl';ctx.textAlign='right';ctx.textBaseline='middle';
-  const tw=Math.min(W*.94,ctx.measureText(o.t).width+5*u),h=6*u;let x,y;
+  const st=o.st,W=cv.width,H=cv.height,b=W/100,u=b*(st.size||1);ctx.save();
+  ctx.font=`${st.bold?700:400} ${Math.round(2.8*u)}px Rubik,sans-serif`;ctx.direction='rtl';ctx.textBaseline='middle';
+  const lines=String(o.t).split('\n'),lh=3.9*u,pad=2*u,g=st.bar?1.4*u:0;
+  const tw=Math.min(W*.94,Math.max(...lines.map(l=>ctx.measureText(l).width))+pad*2+g),h=lines.length*lh+pad;
+  let x,y;
   if(o.x==null){x=W-3*b-tw;y=H-h-4*b}else{x=Math.min(W-tw,Math.max(0,o.x*W-tw/2));y=Math.min(H-h,Math.max(0,o.y*H-h/2))}
-  ctx.fillStyle='rgba(8,24,16,.88)';ctx.fillRect(x,y,tw,h);ctx.fillStyle='#ffc61a';ctx.fillRect(x+tw-0.8*u,y,0.8*u,h);
-  ctx.fillStyle='#fff';ctx.fillText(o.t,x+tw-2.5*u,y+h/2+1,tw-4*u);ctx.restore();
+  if(st.bgOn){ctx.fillStyle=hexA(st.bg,st.bgA);ctx.fillRect(x,y,tw,h)}
+  if(st.bar){ctx.fillStyle=st.barColor;ctx.fillRect(x+tw-.8*u,y,.8*u,h)}
+  if(!st.bgOn){ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=u*.8;ctx.shadowOffsetY=u*.15}
+  ctx.fillStyle=st.color;
+  const xl=x+pad,xr=x+tw-pad-g,inner=xr-xl;
+  ctx.textAlign=st.align==='center'?'center':st.align==='left'?'left':'right';
+  const tx=st.align==='center'?(xl+xr)/2:st.align==='left'?xl:xr;
+  lines.forEach((l,k)=>ctx.fillText(l,tx,y+pad/2+lh*(k+.5)+1,inner));
+  ctx.restore();
 }
 function capOf(c,force){
   if(!c||!(c.cap||force))return null;const r=v.currentTime-c.a;
   if(!force&&(r<(+c.c0||0)-.02||(c.c1!=null&&r>+c.c1)))return null;
-  return{t:c.cap||'כיתוב לדוגמה',x:c.cx,y:c.cy,s:+c.cs||1};
+  const own=c.cx!=null;
+  return{t:c.cap||'כיתוב לדוגמה',x:own?c.cx:S.defPos.x,y:own?c.cy:S.defPos.y,st:c.st||S.cst};
 }
 function drawCard(k){
   const W=cv.width,H=cv.height,u=W/100;ctx.save();
@@ -388,13 +427,12 @@ function clipsUI(){
    <span class="t" data-a="sel">${fmt(c.a)} – ${fmt(c.b)} · ${((c.b-c.a)/c.speed).toFixed(1)}s<em>${esc(c.cap||c.name||'ללא כיתוב')}${c.spot?' · שחקן מסומן':''}${c.speed!=1?' · הילוך איטי':''}</em></span>
    <button data-a="play" aria-label="נגן קטע">▶</button><button data-a="up" aria-label="למעלה">↑</button><button data-a="down" aria-label="למטה">↓</button><button data-a="del" aria-label="מחק">✕</button></div>
    ${on?`<div class="det">
-    <label class="f">כיתוב על המסך<input type="text" data-f="cap" value="${esc(c.cap)}" placeholder="למשל: לחץ גבוה אחרי איבוד"></label>
+    <label class="f">כיתוב על המסך (Enter = שורה חדשה)<textarea data-f="cap" rows="2" placeholder="למשל: לחץ גבוה אחרי איבוד">${esc(c.cap)}</textarea></label>
     <div class="bar" style="margin-top:0">
      <button data-a="capmode" class="${S.capMode?'on':''}">${S.capMode?'סיים מיקום':'מקם כיתוב על התמונה'}</button>
-     ${c.cx!=null?'<button data-a="capreset">החזר למטה</button>':''}
+     ${c.cx!=null?'<button data-a="capreset">החזר לברירת מחדל</button>':''}
     </div>
-    <div class="g3">
-     <label class="f">גודל<select data-f="cs">${[[.75,'קטן'],[1,'בינוני'],[1.35,'גדול'],[1.8,'ענק']].map(([v2,l])=>`<option value="${v2}" ${(+c.cs||1)===v2?'selected':''}>${l}</option>`).join('')}</select></label>
+    <div class="g2" style="margin-top:8px">
      <label class="f">מופיע אחרי<input type="number" inputmode="decimal" data-f="c0" min="0" step="0.1" value="${+c.c0||0}"></label>
      <label class="f">נעלם אחרי<input type="number" inputmode="decimal" data-f="c1" min="0" step="0.1" value="${c.c1??''}" placeholder="סוף"></label>
     </div>
@@ -410,7 +448,7 @@ function clipsUI(){
     <p class="note">${c.spot?'בקטע הזה התמונה תיעצר על השחקן לשתי שניות ואז תמשיך.':'סימון שחקן: עצור על הרגע, לחץ "סמן שחקן" ולחץ עליו בתמונה.'}</p>
     <div class="bar"><button data-a="seta">התחלה = עכשיו</button><button data-a="setb">סוף = עכשיו</button></div>
    </div>`:''}</li>`}).join(''):'<li class="empty">עוד אין קטעים. נגן את הסרטון, ובכל מהלך שמעניין אותך לחץ "קטע מהיר סביב הרגע", או סמן התחלה וסוף.</li>';
-  marksUI();
+  marksUI();styleUI();
 }
 $('#clips').onclick=e=>{
   const b=e.target.closest('[data-a]');if(!b||run)return;
@@ -434,11 +472,30 @@ $('#clips').onclick=e=>{
 $('#clips').oninput=e=>{
   const f=e.target.dataset.f;if(!f)return;const c=S.clips[+e.target.closest('.clip').dataset.i];
   if(f==='r'){if(c.spot)c.spot.r=+e.target.value}
-  else if(f==='cs')c.cs=+e.target.value;
   else if(f==='c0')c.c0=Math.max(0,+e.target.value||0);
   else if(f==='c1')c.c1=e.target.value===''?null:Math.max(0,+e.target.value);else if(f==='speed'){c.speed=+e.target.value;clipsUI()}else c[f]=e.target.value;
   save();
 };
+
+/* ---------- caption style ---------- */
+const stT=()=>{const c=S.clips[S.sel];return c&&c.st?c.st:S.cst};
+const STK=['size','color','bgOn','bg','bgA','bar','barColor','align','bold'];
+function styleUI(){
+  const t=stT(),c=S.clips[S.sel];
+  STK.forEach(k=>{const el=$('#st-'+k);if(el.type==='checkbox')el.checked=!!t[k];else if(k==='bold')el.value=t[k]?'1':'0';else el.value=t[k]});
+  $('#stsv').textContent=Math.round(t.size*100)+'%';
+  $('#stownw').style.display=c?'flex':'none';$('#stown').checked=!!(c&&c.st);$('#stnum').textContent=c?S.sel+1:'';
+  $('#stwho').textContent=c&&c.st?'עכשיו אתה עורך את הסגנון של קטע '+(S.sel+1)+' בלבד.':'הסגנון חל על כל הקטעים.';
+  $('#defpos').hidden=!(c&&c.cx!=null);
+}
+STK.forEach(k=>{const el=$('#st-'+k);el.addEventListener(el.type==='checkbox'||el.tagName==='SELECT'||el.type==='color'?'input':'input',()=>{
+  const t=stT();t[k]=el.type==='checkbox'?el.checked:k==='bold'?el.value==='1':el.type==='range'?+el.value:el.value;
+  if(k==='size')$('#stsv').textContent=Math.round(t.size*100)+'%';saveStyle();save()});
+  if(el.type==='checkbox'||el.tagName==='SELECT')el.addEventListener('change',()=>el.dispatchEvent(new Event('input')),{once:false});
+});
+$('#stown').onchange=e=>{const c=S.clips[S.sel];if(!c)return;if(e.target.checked)c.st={...S.cst};else delete c.st;save();styleUI()};
+$('#defpos').onclick=()=>{const c=S.clips[S.sel];if(!c||c.cx==null)return;S.defPos={x:c.cx,y:c.cy};c.cx=c.cy=null;saveStyle();save();clipsUI();toast('כל הקטעים שלא מיקמת בהם ידנית יציגו את הכיתוב במקום הזה')};
+$('#defdown').onclick=()=>{S.defPos={x:null,y:null};saveStyle();toast('ברירת המחדל: למטה בצד ימין')};
 
 /* ---------- bulk edit ---------- */
 document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{
@@ -447,18 +504,18 @@ document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{
   else if(a==='none'){S.clips.forEach(c=>c.chk=false)}
   else if(!ks.length)return;
   else if(a==='apply'){
-    const cap=$('#bcap').value.trim(),sp=$('#bspd').value,cs=$('#bcs').value,nm=$('#bname').value.trim(),c0=$('#bc0').value,c1=$('#bc1').value,ex=$('#bext').value;
-    if(!cap&&!sp&&!cs&&!nm&&c0===''&&c1===''&&!ex)return toast('לא מילאת שום שינוי');
+    const cap=$('#bcap').value.replace(/^\s+|\s+$/g,''),sp=$('#bspd').value,nm=$('#bname').value.trim(),c0=$('#bc0').value,c1=$('#bc1').value,ex=$('#bext').value;
+    if(!cap&&!sp&&!nm&&c0===''&&c1===''&&!ex)return toast('לא מילאת שום שינוי');
     ks.forEach(c=>{
-      if(cap)c.cap=cap;if(sp)c.speed=+sp;if(cs)c.cs=+cs;if(nm)c.name=nm;
+      if(cap)c.cap=cap;if(sp)c.speed=+sp;if(nm)c.name=nm;
       if(c0!=='')c.c0=Math.max(0,+c0);if(c1!=='')c.c1=Math.max(0,+c1);
       if(c.c1!=null&&c.c1<=(+c.c0||0))c.c1=null;
       if(ex){const d=+ex,na=Math.max(0,c.a-d),nb=Math.min(v.duration||c.b+d,c.b+d);if(nb-na>.3){c.a=na;c.b=nb;if(c.spot)c.spot.t=Math.min(Math.max(c.spot.t,c.a),c.b)}}
     });
-    ['#bcap','#bname','#bc0','#bc1'].forEach(q=>$(q).value='');['#bspd','#bcs','#bext'].forEach(q=>$(q).value='');
+    ['#bcap','#bname','#bc0','#bc1'].forEach(q=>$(q).value='');['#bspd','#bext'].forEach(q=>$(q).value='');
     toast('עודכנו '+ks.length+' קטעים');
   }
-  else if(a==='copypos'){const s0=S.clips[S.sel];if(!s0||s0.cx==null)return;ks.forEach(c=>{c.cx=s0.cx;c.cy=s0.cy;c.cs=s0.cs});toast('המיקום הועתק ל־'+ks.length+' קטעים')}
+  else if(a==='copypos'){const s0=S.clips[S.sel];if(!s0||s0.cx==null)return;ks.forEach(c=>{c.cx=s0.cx;c.cy=s0.cy});toast('המיקום הועתק ל־'+ks.length+' קטעים')}
   else if(a==='capend'){ks.forEach(c=>c.c1=null);toast('הכיתוב יישאר עד סוף כל קטע')}
   else if(a==='nocap'){ks.forEach(c=>c.cap='');toast('הכיתוב הוסר')}
   else if(a==='nospot'){ks.forEach(c=>c.spot=null);S.spot=false;toast('סימון השחקן הוסר')}
