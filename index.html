@@ -65,6 +65,12 @@ input[type=text],input[type=number],select{font:inherit;font-size:16px;min-heigh
 .score{display:flex;align-items:center;gap:6px;justify-content:space-between}
 .score b{font-size:26px;min-width:1.5em;text-align:center;font-variant-numeric:tabular-nums}
 .score button{min-width:44px;padding:0}
+.ck{width:24px;height:24px;accent-color:var(--pitch);margin:0 4px;flex:none;cursor:pointer}
+.bulk{display:none;border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--panel));border-radius:12px;padding:10px;margin-bottom:10px}
+.bulk.show{display:block}.bulk .bh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.bulk .bh b{flex:1;font-size:16px}
+.bulk .bar{margin-top:6px}
+#marks i.ck{outline:2px dashed var(--ink);outline-offset:1px}
+.selrow{display:flex;gap:8px;margin-bottom:10px}
 #clips{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .clip{border:1px solid var(--line);border-radius:12px;padding:6px;background:var(--bg)}
 .clip.on{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 40%,transparent)}
@@ -126,6 +132,33 @@ body.running .norun{opacity:.4;pointer-events:none}
 <aside>
   <section class="panel">
     <h2>קטעים <span class="n" id="cnt">0</span></h2>
+    <div class="selrow" id="selrow"><button data-b="all">בחר הכל</button><button data-b="none">נקה בחירה</button></div>
+    <div class="bulk" id="bulk">
+      <div class="bh"><b id="bn">0 קטעים נבחרים</b></div>
+      <label class="f">כיתוב לכל הנבחרים<input type="text" id="bcap" placeholder="ריק = בלי שינוי"></label>
+      <div class="g3" style="margin-top:0">
+        <label class="f">מהירות<select id="bspd"><option value="">בלי שינוי</option><option value="1">רגילה</option><option value="0.75">0.75</option><option value="0.5">0.5</option><option value="0.25">0.25</option></select></label>
+        <label class="f">גודל כיתוב<select id="bcs"><option value="">בלי שינוי</option><option value="0.75">קטן</option><option value="1">בינוני</option><option value="1.35">גדול</option><option value="1.8">ענק</option></select></label>
+        <label class="f">שם שחקן<input type="text" id="bname" placeholder="בלי שינוי"></label>
+      </div>
+      <div class="g3" style="margin-top:0">
+        <label class="f">כיתוב מופיע אחרי<input type="number" inputmode="decimal" id="bc0" min="0" step="0.1" placeholder="בלי שינוי"></label>
+        <label class="f">כיתוב נעלם אחרי<input type="number" inputmode="decimal" id="bc1" min="0" step="0.1" placeholder="בלי שינוי"></label>
+        <label class="f">אורך הקטעים<select id="bext"><option value="">בלי שינוי</option><option value="1">+1 שנ׳ בכל צד</option><option value="2">+2 שנ׳ בכל צד</option><option value="-1">−1 שנ׳ בכל צד</option></select></label>
+      </div>
+      <button class="pri" data-b="apply" style="width:100%">החל על הנבחרים</button>
+      <div class="bar">
+        <button data-b="copypos" id="bcopy">העתק מיקום כיתוב מהקטע הפתוח</button>
+        <button data-b="capend">כיתוב עד סוף הקטע</button>
+        <button data-b="nocap">הסר כיתוב</button>
+        <button data-b="nospot">הסר סימון שחקן</button>
+      </div>
+      <div class="bar">
+        <button data-b="play">נגן נבחרים</button>
+        <button data-b="export" class="rec">ייצא נבחרים</button>
+        <button data-b="del">מחק נבחרים</button>
+      </div>
+    </div>
     <ul id="clips"></ul>
   </section>
 
@@ -340,14 +373,18 @@ cv.onpointerup=()=>{if(pdc){pdc=false;save();clipsUI();return}if(!pd)return;pd=n
 /* ---------- clip list ---------- */
 function marksUI(){
   const d=v.duration||1;
-  $('#marks').innerHTML=S.clips.map((c,i)=>`<i class="${i===S.sel?'on':''}" style="left:${c.a/d*100}%;width:${Math.max(.4,(c.b-c.a)/d*100)}%"></i>`).join('')
+  $('#marks').innerHTML=S.clips.map((c,i)=>`<i class="${i===S.sel?'on':''} ${c.chk?'ck':''}" style="left:${c.a/d*100}%;width:${Math.max(.4,(c.b-c.a)/d*100)}%"></i>`).join('')
    +(S.inT!=null?`<b style="left:${S.inT/d*100}%"></b>`:'')+(S.outT!=null?`<b class="o" style="left:${S.outT/d*100}%"></b>`:'');
 }
 function clipsUI(){
   $('#cnt').textContent=S.clips.length;
+  const nk=S.clips.filter(c=>c.chk).length;
+  $('#selrow').style.display=S.clips.length>1?'flex':'none';
+  $('#bulk').classList.toggle('show',nk>0);$('#bn').textContent=nk===1?'קטע אחד נבחר':nk+' קטעים נבחרים';
+  $('#bcopy').hidden=!(S.clips[S.sel]&&S.clips[S.sel].cx!=null);
   document.body.classList.toggle('spot',S.spot||S.capMode);$('.hint').textContent=S.capMode?'לחץ או גרור כדי למקם את הכיתוב':'לחץ על השחקן לסימון · גרור כדי לצייר חץ';
   $('#clips').innerHTML=S.clips.length?S.clips.map((c,i)=>{const on=i===S.sel;return `<li class="clip ${on?'on':''}" data-i="${i}">
-   <div class="r1"><button class="num" data-a="sel">${i+1}</button>
+   <div class="r1"><input type="checkbox" class="ck" data-a="chk" ${c.chk?'checked':''} aria-label="בחר קטע ${i+1}"><button class="num" data-a="sel">${i+1}</button>
    <span class="t" data-a="sel">${fmt(c.a)} – ${fmt(c.b)} · ${((c.b-c.a)/c.speed).toFixed(1)}s<em>${esc(c.cap||c.name||'ללא כיתוב')}${c.spot?' · שחקן מסומן':''}${c.speed!=1?' · הילוך איטי':''}</em></span>
    <button data-a="play" aria-label="נגן קטע">▶</button><button data-a="up" aria-label="למעלה">↑</button><button data-a="down" aria-label="למטה">↓</button><button data-a="del" aria-label="מחק">✕</button></div>
    ${on?`<div class="det">
@@ -378,6 +415,7 @@ function clipsUI(){
 $('#clips').onclick=e=>{
   const b=e.target.closest('[data-a]');if(!b||run)return;
   const i=+b.closest('.clip').dataset.i,c=S.clips[i],a=b.dataset.a;
+  if(a==='chk'){c.chk=b.checked;save();clipsUI();return}
   if(a==='sel'){if(S.sel!==i){S.sel=i;S.spot=S.capMode=false}v.pause();v.currentTime=c.spot?c.spot.t:c.a}
   else if(a==='play'){S.sel=i;S.spot=S.capMode=false;playSeq([c],false)}
   else if(a==='up'&&i>0){[S.clips[i-1],S.clips[i]]=[c,S.clips[i-1]];S.sel=i-1}
@@ -401,6 +439,34 @@ $('#clips').oninput=e=>{
   else if(f==='c1')c.c1=e.target.value===''?null:Math.max(0,+e.target.value);else if(f==='speed'){c.speed=+e.target.value;clipsUI()}else c[f]=e.target.value;
   save();
 };
+
+/* ---------- bulk edit ---------- */
+document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{
+  if(run)return;const a=b.dataset.b,ks=S.clips.filter(c=>c.chk);
+  if(a==='all'){S.clips.forEach(c=>c.chk=true)}
+  else if(a==='none'){S.clips.forEach(c=>c.chk=false)}
+  else if(!ks.length)return;
+  else if(a==='apply'){
+    const cap=$('#bcap').value.trim(),sp=$('#bspd').value,cs=$('#bcs').value,nm=$('#bname').value.trim(),c0=$('#bc0').value,c1=$('#bc1').value,ex=$('#bext').value;
+    if(!cap&&!sp&&!cs&&!nm&&c0===''&&c1===''&&!ex)return toast('לא מילאת שום שינוי');
+    ks.forEach(c=>{
+      if(cap)c.cap=cap;if(sp)c.speed=+sp;if(cs)c.cs=+cs;if(nm)c.name=nm;
+      if(c0!=='')c.c0=Math.max(0,+c0);if(c1!=='')c.c1=Math.max(0,+c1);
+      if(c.c1!=null&&c.c1<=(+c.c0||0))c.c1=null;
+      if(ex){const d=+ex,na=Math.max(0,c.a-d),nb=Math.min(v.duration||c.b+d,c.b+d);if(nb-na>.3){c.a=na;c.b=nb;if(c.spot)c.spot.t=Math.min(Math.max(c.spot.t,c.a),c.b)}}
+    });
+    ['#bcap','#bname','#bc0','#bc1'].forEach(q=>$(q).value='');['#bspd','#bcs','#bext'].forEach(q=>$(q).value='');
+    toast('עודכנו '+ks.length+' קטעים');
+  }
+  else if(a==='copypos'){const s0=S.clips[S.sel];if(!s0||s0.cx==null)return;ks.forEach(c=>{c.cx=s0.cx;c.cy=s0.cy;c.cs=s0.cs});toast('המיקום הועתק ל־'+ks.length+' קטעים')}
+  else if(a==='capend'){ks.forEach(c=>c.c1=null);toast('הכיתוב יישאר עד סוף כל קטע')}
+  else if(a==='nocap'){ks.forEach(c=>c.cap='');toast('הכיתוב הוסר')}
+  else if(a==='nospot'){ks.forEach(c=>c.spot=null);S.spot=false;toast('סימון השחקן הוסר')}
+  else if(a==='play'){playSeq(ks,false);return}
+  else if(a==='export'){playSeq(ks,true);return}
+  else if(a==='del'){const before=S.clips.slice(),sel=S.sel;S.clips=S.clips.filter(c=>!c.chk);S.sel=Math.min(S.sel,S.clips.length-1);S.spot=S.capMode=false;toast('נמחקו '+ks.length+' קטעים',()=>{S.clips=before;S.sel=sel;save();clipsUI()})}
+  save();clipsUI();
+});
 
 /* ---------- scoreboard + intro ---------- */
 function formUI(){
