@@ -45,11 +45,6 @@ button.on{background:var(--ink);color:var(--bg)}
 button:disabled{opacity:.45;cursor:default}
 .tc{font-variant-numeric:tabular-nums;font-weight:500;color:var(--mute);margin-inline-start:auto;direction:ltr}
 .tlw{position:relative;margin-top:12px;direction:ltr;height:44px}
-#marks{position:absolute;inset:0 0 auto;height:44px;pointer-events:none}
-#marks i{position:absolute;top:8px;height:28px;background:color-mix(in srgb,var(--acc) 35%,transparent);border-inline:2px solid var(--acc);border-radius:4px}
-#marks i.on{background:color-mix(in srgb,var(--acc) 70%,transparent)}
-#marks b{position:absolute;top:2px;width:3px;height:40px;background:#3fa7ff;border-radius:2px}
-#marks b.o{background:var(--rec)}
 #tl{position:absolute;inset:0;width:100%;margin:0;height:44px;background:transparent;accent-color:var(--ink)}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
 .panel h2{font-size:18px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
@@ -72,7 +67,6 @@ input[type=text],input[type=number],select{font:inherit;font-size:16px;min-heigh
 .bulk{display:none;border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--panel));border-radius:12px;padding:10px;margin-bottom:10px}
 .bulk.show{display:block}.bulk .bh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.bulk .bh b{flex:1;font-size:16px}
 .bulk .bar{margin-top:6px}
-#marks i.ck{outline:2px dashed var(--ink);outline-offset:1px}
 .selrow{display:flex;gap:8px;margin-bottom:10px}
 #clips{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .clip{border:1px solid var(--line);border-radius:12px;padding:6px;background:var(--bg)}
@@ -84,6 +78,30 @@ input[type=text],input[type=number],select{font:inherit;font-size:16px;min-heigh
 .num{background:var(--pitch)!important;color:#fff!important;border:0!important;font-weight:700}
 .det{padding:10px 4px 4px;display:grid;gap:2px}
 .empty{color:var(--mute);font-size:15px;padding:10px 4px}
+.track{position:relative;height:30px;direction:ltr;margin-top:4px;background:color-mix(in srgb,var(--line) 55%,transparent);border-radius:8px}
+.track i{position:absolute;top:2px;height:26px;min-width:14px;background:color-mix(in srgb,var(--acc) 40%,transparent);border-inline:2px solid var(--acc);border-radius:5px;cursor:pointer;font:700 12px/26px Rubik,sans-serif;font-style:normal;color:var(--ink);text-align:center;overflow:hidden}
+.track i.on{background:var(--acc);color:#1a1400}.track i.picked{outline:2px dashed var(--ink);outline-offset:1px}
+.track b{position:absolute;top:-4px;width:3px;height:38px;background:#3fa7ff;border-radius:2px;pointer-events:none}.track b.o{background:var(--rec)}
+.striphead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+.striphead h2{font-size:18px;margin:0;display:flex;gap:8px;align-items:center}
+.striphead h2 .n{background:var(--ink);color:var(--bg);font-size:13px;border-radius:999px;padding:1px 9px}
+.striphead .note{flex:1;margin:0}
+.strip{display:flex;gap:10px;overflow-x:auto;padding:8px 2px 12px;scroll-snap-type:x proximity}
+.chip{flex:none;width:156px;position:relative;border:2px solid var(--line);border-radius:12px;background:var(--panel);scroll-snap-align:start;overflow:hidden}
+.chip.on{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 40%,transparent)}
+.chip.picked{border-style:dashed;border-color:var(--ink)}.chip.drag{opacity:.4}.chip.over{outline:3px solid #3fa7ff}
+.chip>.ck{position:absolute;top:6px;right:6px;z-index:2;margin:0}
+.chip .cb{all:unset;display:block;width:100%;cursor:pointer;box-sizing:border-box}
+.chip .cb:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.chip .th{display:block;aspect-ratio:16/9;background:#14603b center/cover no-repeat;position:relative}
+.chip .th b{position:absolute;bottom:6px;left:6px;background:var(--pitch);color:#fff;font-size:13px;border-radius:6px;padding:1px 7px}
+.chip .cm{display:block;padding:6px 8px 0;font-size:13px;font-variant-numeric:tabular-nums}
+.chip em{display:block;padding:0 8px 8px;font-style:normal;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.emptystrip{color:var(--mute);font-size:15px;padding:14px;border:2px dashed var(--line);border-radius:12px;width:100%}
+.optp{background:var(--panel);border:2px solid var(--acc);border-radius:14px;padding:14px;margin-top:4px}
+.opth{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}.opth h3{margin:0;font-size:18px;flex:1 1 180px}
+.optg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 22px}@media(max-width:700px){.optg{grid-template-columns:minmax(0,1fr)}}
+.optg h4{margin:4px 0 8px;font-size:15px}
 .prog{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin:10px 0;display:none}
 .prog i{display:block;height:100%;width:0;background:var(--rec);transition:width .2s}
 body.running .prog{display:block}
@@ -95,7 +113,7 @@ body.running .norun{opacity:.4;pointer-events:none}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;display:none;gap:12px;align-items:center;z-index:9;max-width:92vw}
 #toast.show{display:flex}#toast button{min-height:34px;background:transparent;color:var(--acc);border-color:var(--acc)}
 .kbd{font-size:13px;color:var(--mute);margin-top:8px}
-@media(max-width:600px){header h1{font-size:19px}header small{display:none}.bar button{flex:1 1 auto;padding:0 10px}.tc{width:100%;text-align:center}}
+@media(max-width:600px){.striphead .note,.kbd{display:none}header h1{font-size:19px}header small{display:none}.bar button{flex:1 1 auto;padding:0 10px}.tc{width:100%;text-align:center}}
 @media(prefers-reduced-motion:reduce){.prog i{transition:none}}
 </style>
 </head>
@@ -122,26 +140,34 @@ body.running .norun{opacity:.4;pointer-events:none}
     <button id="f5" title="קדימה 5 שניות">‎+5 ש׳</button>
     <span class="tc" id="tc">0:00.0 / 0:00.0</span>
   </div>
-  <div class="tlw"><div id="marks"></div><input id="tl" type="range" min="0" max="1" step="0.04" value="0" aria-label="ציר זמן"></div>
+  <div class="tlw"><input id="tl" type="range" min="0" max="1" step="0.04" value="0" aria-label="ציר זמן"></div>
+  <div id="marks" class="track" aria-label="הקטעים על ציר הזמן"></div>
   <div class="bar norun">
     <button id="mi">סמן התחלה</button>
     <button id="mo">סמן סוף</button>
     <button id="add" class="pri">הוסף קטע</button>
     <button id="quick" title="6 שניות לפני ו-4 אחרי הרגע הנוכחי">קטע מהיר סביב הרגע</button>
   </div>
+  <div id="clipzone">
+    <div class="striphead"><h2>קטעים <span class="n" id="cnt">0</span></h2><span class="note">לחץ על קטע כדי לפתוח את האפשרויות שלו · גרור כדי לשנות סדר</span><button id="sortt">סדר לפי זמן במשחק</button></div>
+    <div id="strip" class="strip"></div>
+    <div id="opt"></div>
+  </div>
   <p class="kbd">מקלדת: רווח = נגן/עצור · חצים = פריים · Shift+חצים = 5 שניות · I / O = התחלה/סוף · Q = קטע מהיר</p>
 </main>
 
 <aside>
   <section class="panel">
-    <h2>קטעים <span class="n" id="cnt">0</span></h2>
+    <h2>בחירה מרובה</h2>
+    <p class="note" id="bhint" style="margin:0 0 10px">סמן כמה קטעים ברצועה (התיבה בפינת כל קטע) כדי לערוך אותם יחד.</p>
     <div class="selrow" id="selrow"><button data-b="all">בחר הכל</button><button data-b="none">נקה בחירה</button></div>
     <div class="bulk" id="bulk">
       <div class="bh"><b id="bn">0 קטעים נבחרים</b></div>
       <label class="f">כיתוב לכל הנבחרים (Enter = שורה חדשה)<textarea id="bcap" rows="2" placeholder="ריק = בלי שינוי"></textarea></label>
-      <div class="g2">
+      <div class="g3" style="margin-top:0">
         <label class="f">מהירות<select id="bspd"><option value="">בלי שינוי</option><option value="1">רגילה</option><option value="0.75">0.75</option><option value="0.5">0.5</option><option value="0.25">0.25</option></select></label>
         <label class="f">שם שחקן<input type="text" id="bname" placeholder="בלי שינוי"></label>
+        <label class="f">הקפאה בכיתוב<select id="bcf"><option value="">בלי שינוי</option><option value="3">כן, 3 שנ׳</option><option value="2">כן, 2 שנ׳</option><option value="5">כן, 5 שנ׳</option><option value="0">בלי הקפאה</option></select></label>
       </div>
       <div class="g3" style="margin-top:0">
         <label class="f">כיתוב מופיע אחרי<input type="number" inputmode="decimal" id="bc0" min="0" step="0.1" placeholder="בלי שינוי"></label>
@@ -161,7 +187,6 @@ body.running .norun{opacity:.4;pointer-events:none}
         <button data-b="del">מחק נבחרים</button>
       </div>
     </div>
-    <ul id="clips"></ul>
   </section>
 
   <details class="panel" open>
@@ -195,6 +220,7 @@ body.running .norun{opacity:.4;pointer-events:none}
     </div>
     <p class="note" id="qinfo" style="margin:0 0 6px">בחר סרטון כדי לראות את נתוני האיכות.</p>
     <label class="chk"><input type="checkbox" id="aud" checked> כולל קול</label>
+    <label class="chk"><input type="checkbox" id="expintro"> כולל כרטיס הפתיחה</label>
     <div class="bar" style="margin-top:4px">
       <button id="prev" class="norun">נגן את כל הקטעים</button>
       <button id="exp" class="rec norun">ייצא סרטון</button>
@@ -269,11 +295,12 @@ v.playsInline=true;v.preload='auto';v.setAttribute('playsinline','');
 v.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none';
 document.body.appendChild(v);
 const FR=1/25;
-let key=null,frameFn=null,run=null,aCtx=null,aDest=null,dl=null,resBlob=null,resExt='webm',dragTL=false,pd=null,undo=null;
+let capTrack=null,lastRF=0,key=null,frameFn=null,run=null,aCtx=null,aDest=null,dl=null,resBlob=null,resExt='webm',dragTL=false,pd=null,undo=null;
 const S={clips:[],sel:-1,inT:null,outT:null,spot:false,capMode:false,
   sb:{on:true,home:'מכבי יפו',away:'אורחת',hs:0,as:0,kick:null,off:0},
   intro:{on:false,title:'',sub:'',dur:3,tpos:'center',bgm:'pitch',bg:'#0f4a2e',ix:.5,iy:.28,is:.3,full:false},cardPrev:false,aud:true,res:0,fps:30,
   cst:{size:1,color:'#ffffff',bgOn:true,bg:'#08180f',bgA:.88,bar:true,barColor:'#ffc61a',align:'right',bold:true},defPos:{x:null,y:null}};
+try{const g2=JSON.parse(localStorage.getItem('fve:intro')||'null');if(g2)Object.assign(S.intro,g2)}catch(e){}
 try{const g=JSON.parse(localStorage.getItem('fve:style')||'null');if(g){Object.assign(S.cst,g.cst||{});Object.assign(S.defPos,g.defPos||{})}}catch(e){}
 function saveStyle(){try{localStorage.setItem('fve:style',JSON.stringify({cst:S.cst,defPos:S.defPos}))}catch(e){}}
 
@@ -286,8 +313,8 @@ let tt;
 function toast(m,undoFn){$('#tmsg').textContent=m;const b=$('#tbtn');b.hidden=!undoFn;undo=undoFn||null;$('#toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),undoFn?6000:3000)}
 $('#tbtn').onclick=()=>{if(undo)undo();undo=null;$('#toast').classList.remove('show')};
 
-function save(){if(!key)return;try{localStorage.setItem(key,JSON.stringify({clips:S.clips,sb:S.sb,intro:S.intro}))}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem(key)||'null');if(d){S.clips=d.clips||[];Object.assign(S.sb,d.sb||{});Object.assign(S.intro,d.intro||{});if(S.clips.length)toast('שוחזרו '+S.clips.length+' קטעים מהעבודה הקודמת על הסרטון הזה')}else S.clips=[]}catch(e){S.clips=[]}S.sel=S.clips.length?0:-1;S.inT=S.outT=null}
+function save(){try{localStorage.setItem('fve:intro',JSON.stringify(S.intro))}catch(e){}if(!key)return;try{localStorage.setItem(key,JSON.stringify({clips:S.clips,sb:S.sb}))}catch(e){toast('האחסון בדפדפן מלא, חלק מהעבודה לא נשמר')}}
+function load(){try{const d=JSON.parse(localStorage.getItem(key)||'null');if(d){S.clips=d.clips||[];Object.assign(S.sb,d.sb||{});if(S.clips.length)toast('שוחזרו '+S.clips.length+' קטעים מהעבודה הקודמת על הסרטון הזה')}else S.clips=[]}catch(e){S.clips=[]}S.sel=-1;S.inT=S.outT=null}
 
 function openFile(f){if(!f)return;stopSeq();if(v.src)URL.revokeObjectURL(v.src);key='fve:'+f.name+':'+f.size;load();v.src=URL.createObjectURL(f);$('#fname').textContent=f.name;formUI()}
 $('#file').onchange=e=>openFile(e.target.files[0]);
@@ -400,7 +427,7 @@ function editOpts(){
   return o;
 }
 function loop(){
-  if(v.readyState>=2||frameFn)render(frameFn?frameFn():S.cardPrev?{card:true,k:1}:editOpts());
+  if(v.readyState>=2||frameFn){render(frameFn?frameFn():S.cardPrev?{card:true,k:1}:editOpts());if(capTrack&&capTrack.requestFrame){const n=performance.now();if(n-lastRF>=1000/S.fps-4){lastRF=n;try{capTrack.requestFrame()}catch(e){}}}}
   if(!dragTL)$('#tl').value=v.currentTime;
   $('#tc').textContent=fmt(v.currentTime)+' / '+fmt(v.duration);
   requestAnimationFrame(loop);
@@ -422,7 +449,7 @@ $('#mo').onclick=()=>{S.outT=v.currentTime;if(S.inT!=null&&S.inT>=S.outT)S.inT=n
 function addClip(a,b){
   a=Math.max(0,a);b=Math.min(v.duration||b,b);
   if(b-a<.3)return toast('הקטע קצר מדי');
-  S.clips.push({a,b,speed:1,cap:'',name:'',spot:null});S.sel=S.clips.length-1;S.inT=S.outT=null;S.spot=S.capMode=false;save();ui();
+  S.clips.push({a,b,speed:1,cap:'',name:'',spot:null,th:thumb()});S.sel=S.clips.length-1;S.inT=S.outT=null;S.spot=S.capMode=false;save();ui();
   toast('נוסף קטע '+S.clips.length+' ('+(b-a).toFixed(1)+' ש׳)');
 }
 $('#add').onclick=()=>{if(!v.src)return;const t=v.currentTime;let a=S.inT,b=S.outT;
@@ -447,68 +474,97 @@ cv.onpointerup=()=>{if(pdi){pdi=false;save();return}if(pdc){pdc=false;save();cli
 /* ---------- clip list ---------- */
 function marksUI(){
   const d=v.duration||1;
-  $('#marks').innerHTML=S.clips.map((c,i)=>`<i class="${i===S.sel?'on':''} ${c.chk?'ck':''}" style="left:${c.a/d*100}%;width:${Math.max(.4,(c.b-c.a)/d*100)}%"></i>`).join('')
+  $('#marks').innerHTML=S.clips.map((c,i)=>`<i data-m="${i}" class="${i===S.sel?'on':''} ${c.chk?'picked':''}" style="left:${c.a/d*100}%;width:${Math.max(.6,(c.b-c.a)/d*100)}%" title="קטע ${i+1}">${i+1}</i>`).join('')
    +(S.inT!=null?`<b style="left:${S.inT/d*100}%"></b>`:'')+(S.outT!=null?`<b class="o" style="left:${S.outT/d*100}%"></b>`:'');
+}
+function thumb(){try{const c=document.createElement('canvas');c.width=192;c.height=Math.round(192*cv.height/cv.width)||108;c.getContext('2d').drawImage(v,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}catch(e){return null}}
+const flags=c=>[c.spot?'שחקן מסומן':'',c.cf&&c.cap?'הקפאה':'',c.speed!=1?'איטי':''].filter(Boolean).join(' · ');
+function optHTML(c,i){
+  const L=(c.b-c.a).toFixed(1);
+  return `<div class="optp clip" data-i="${i}">
+  <div class="opth"><h3>קטע ${i+1} · <span dir="ltr">${fmt(c.a)} – ${fmt(c.b)}</span> · ${((c.b-c.a)/c.speed).toFixed(1)} שנ׳</h3>
+   <button data-a="play">▶ נגן</button><button data-a="up" ${i===0?'disabled':''}>הזז קודם</button><button data-a="down" ${i===S.clips.length-1?'disabled':''}>הזז אחרי</button><button data-a="del">מחק</button><button data-a="close" aria-label="סגור">✕</button></div>
+  <div class="optg"><div>
+   <h4>כיתוב</h4>
+   <label class="f">טקסט על המסך (Enter = שורה חדשה)<textarea data-f="cap" rows="2" placeholder="למשל: לחץ גבוה אחרי איבוד">${esc(c.cap)}</textarea></label>
+   <div class="bar" style="margin-top:0"><button data-a="capmode" class="${S.capMode?'on':''}">${S.capMode?'סיים מיקום':'מקם כיתוב על התמונה'}</button>${c.cx!=null?'<button data-a="capreset">החזר לברירת מחדל</button>':''}</div>
+   <div class="g2" style="margin-top:8px">
+    <label class="f">מופיע אחרי (שנ׳)<input type="number" inputmode="decimal" data-f="c0" min="0" step="0.1" value="${+c.c0||0}"></label>
+    <label class="f">נעלם אחרי (שנ׳)<input type="number" inputmode="decimal" data-f="c1" min="0" step="0.1" value="${c.c1??''}" placeholder="סוף"></label>
+   </div>
+   <div class="bar" style="margin-top:0"><button data-a="c0now">מופיע מעכשיו</button><button data-a="c1now">נעלם עכשיו</button></div>
+   <p class="note" style="margin:0 0 6px">שניות מתחילת הקטע (אורכו ${L} שנ׳). "נעלם אחרי" ריק = עד הסוף.</p>
+   <label class="chk"><input type="checkbox" data-a="cf" ${c.cf?'checked':''}> הקפא את התמונה כשהכיתוב מופיע</label>
+   ${c.cf?`<label class="f">משך ההקפאה: <span class="cfdv">${c.cfd??3} שנ׳</span><input type="range" data-f="cfd" min="0.5" max="10" step="0.5" value="${c.cfd??3}"></label>${c.cap?'':'<p class="note" style="margin:0">כתוב כיתוב כדי שההקפאה תפעל.</p>'}`:''}
+  </div><div>
+   <h4>שחקן ותזמון</h4>
+   <label class="f">שם השחקן (מעל הסימון)<input type="text" data-f="name" value="${esc(c.name)}"></label>
+   <div class="bar" style="margin-top:0"><button data-a="spot" class="${S.spot?'on':''}">${S.spot?'סיים סימון':(c.spot?'ערוך סימון שחקן':'סמן שחקן')}</button>${c.spot?'<button data-a="unspot">הסר סימון</button>':''}</div>
+   ${c.spot?`<label class="f" style="margin-top:8px">גודל העיגול<input type="range" data-f="r" min="0.02" max="0.12" step="0.005" value="${c.spot.r}"></label>`:''}
+   <p class="note" style="margin:6px 0 10px">${c.spot?'התמונה תיעצר על השחקן לשתי שניות ואז תמשיך.':'עצור על הרגע, לחץ "סמן שחקן" ולחץ עליו בתמונה.'}</p>
+   <label class="f">מהירות<select data-f="speed">${[[1,'רגילה'],[.75,'0.75 איטי'],[.5,'0.5 הילוך איטי'],[.25,'0.25 איטי מאוד']].map(([q,l])=>`<option value="${q}" ${+c.speed===q?'selected':''}>${l}</option>`).join('')}</select></label>
+   <div class="bar" style="margin-top:0"><button data-a="seta">התחלה = עכשיו</button><button data-a="setb">סוף = עכשיו</button></div>
+  </div></div></div>`;
 }
 function clipsUI(){
   $('#cnt').textContent=S.clips.length;
   const nk=S.clips.filter(c=>c.chk).length;
-  $('#selrow').style.display=S.clips.length>1?'flex':'none';
+  $('#selrow').style.display=S.clips.length>1?'flex':'none';$('#bhint').hidden=nk>0;
   $('#bulk').classList.toggle('show',nk>0);$('#bn').textContent=nk===1?'קטע אחד נבחר':nk+' קטעים נבחרים';
   $('#bcopy').hidden=!(S.clips[S.sel]&&S.clips[S.sel].cx!=null);
-  modeUI();if(0)$('.hint').textContent=S.capMode?'לחץ או גרור כדי למקם את הכיתוב':'לחץ על השחקן לסימון · גרור כדי לצייר חץ';
-  $('#clips').innerHTML=S.clips.length?S.clips.map((c,i)=>{const on=i===S.sel;return `<li class="clip ${on?'on':''}" data-i="${i}">
-   <div class="r1"><input type="checkbox" class="ck" data-a="chk" ${c.chk?'checked':''} aria-label="בחר קטע ${i+1}"><button class="num" data-a="sel">${i+1}</button>
-   <span class="t" data-a="sel">${fmt(c.a)} – ${fmt(c.b)} · ${((c.b-c.a)/c.speed).toFixed(1)}s<em>${esc(c.cap||c.name||'ללא כיתוב')}${c.spot?' · שחקן מסומן':''}${c.speed!=1?' · הילוך איטי':''}</em></span>
-   <button data-a="play" aria-label="נגן קטע">▶</button><button data-a="up" aria-label="למעלה">↑</button><button data-a="down" aria-label="למטה">↓</button><button data-a="del" aria-label="מחק">✕</button></div>
-   ${on?`<div class="det">
-    <label class="f">כיתוב על המסך (Enter = שורה חדשה)<textarea data-f="cap" rows="2" placeholder="למשל: לחץ גבוה אחרי איבוד">${esc(c.cap)}</textarea></label>
-    <div class="bar" style="margin-top:0">
-     <button data-a="capmode" class="${S.capMode?'on':''}">${S.capMode?'סיים מיקום':'מקם כיתוב על התמונה'}</button>
-     ${c.cx!=null?'<button data-a="capreset">החזר לברירת מחדל</button>':''}
-    </div>
-    <div class="g2" style="margin-top:8px">
-     <label class="f">מופיע אחרי<input type="number" inputmode="decimal" data-f="c0" min="0" step="0.1" value="${+c.c0||0}"></label>
-     <label class="f">נעלם אחרי<input type="number" inputmode="decimal" data-f="c1" min="0" step="0.1" value="${c.c1??''}" placeholder="סוף"></label>
-    </div>
-    <div class="bar" style="margin-top:0"><button data-a="c0now">מופיע מעכשיו</button><button data-a="c1now">נעלם עכשיו</button></div>
-    <p class="note" style="margin:0 0 10px">הזמנים בשניות מתחילת הקטע (הקטע באורך ${(c.b-c.a).toFixed(1)} שנ׳). "נעלם אחרי" ריק = עד סוף הקטע.</p>
-    <label class="f">שם השחקן (מופיע מעל הסימון)<input type="text" data-f="name" value="${esc(c.name)}"></label>
-    <label class="f">מהירות<select data-f="speed">${[[1,'רגילה'],[.75,'0.75 איטי'],[.5,'0.5 הילוך איטי'],[.25,'0.25 איטי מאוד']].map(([s,l])=>`<option value="${s}" ${+c.speed===s?'selected':''}>${l}</option>`).join('')}</select></label>
-    <div class="bar" style="margin-top:0">
-     <button data-a="spot" class="${S.spot?'on':''}">${S.spot?'סיים סימון':(c.spot?'ערוך סימון שחקן':'סמן שחקן')}</button>
-     ${c.spot?'<button data-a="unspot">הסר סימון</button>':''}
-    </div>
-    ${c.spot?`<label class="f" style="margin-top:8px">גודל העיגול<input type="range" data-f="r" min="0.02" max="0.12" step="0.005" value="${c.spot.r}"></label>`:''}
-    <p class="note">${c.spot?'בקטע הזה התמונה תיעצר על השחקן לשתי שניות ואז תמשיך.':'סימון שחקן: עצור על הרגע, לחץ "סמן שחקן" ולחץ עליו בתמונה.'}</p>
-    <div class="bar"><button data-a="seta">התחלה = עכשיו</button><button data-a="setb">סוף = עכשיו</button></div>
-   </div>`:''}</li>`}).join(''):'<li class="empty">עוד אין קטעים. נגן את הסרטון, ובכל מהלך שמעניין אותך לחץ "קטע מהיר סביב הרגע", או סמן התחלה וסוף.</li>';
+  $('#sortt').hidden=S.clips.length<2;
+  modeUI();
+  $('#strip').innerHTML=S.clips.length?S.clips.map((c,i)=>`<div class="chip clip ${i===S.sel?'on':''} ${c.chk?'picked':''}" data-i="${i}" draggable="true">
+    <input type="checkbox" class="ck" data-a="chk" ${c.chk?'checked':''} aria-label="בחר קטע ${i+1}">
+    <button class="cb" data-a="sel"><span class="th" ${c.th?`style="background-image:url(${c.th})"`:''}><b>${i+1}</b></span>
+    <span class="cm">${((c.b-c.a)/c.speed).toFixed(1)} שנ׳${flags(c)?' · '+flags(c):''}</span><em>${esc((c.cap||c.name||'ללא כיתוב').split('\n')[0])}</em></button></div>`).join('')
+   :'<div class="emptystrip">עוד אין קטעים. נגן את הסרטון, ובכל מהלך שמעניין אותך לחץ "קטע מהיר סביב הרגע", או סמן התחלה וסוף.</div>';
+  const c=S.clips[S.sel];$('#opt').innerHTML=c?optHTML(c,S.sel):'';
   marksUI();styleUI();
 }
-$('#clips').onclick=e=>{
-  const b=e.target.closest('[data-a]');if(!b||run)return;S.cardPrev=false;
-  const i=+b.closest('.clip').dataset.i,c=S.clips[i],a=b.dataset.a;
+function selectClip(i,seekTo=true){
+  const c=S.clips[i];if(!c)return;if(S.sel!==i){S.sel=i;S.spot=S.capMode=false}S.cardPrev=false;v.pause();
+  if(seekTo){v.currentTime=c.spot?c.spot.t:c.a;if(!c.th)v.addEventListener('seeked',()=>{if(!c.th&&Math.abs(v.currentTime-c.a)<1.5||c.spot){c.th=c.th||thumb();save();clipsUI()}},{once:true})}
+  clipsUI();const ch=$('#strip').children[i];if(ch&&ch.scrollIntoView)ch.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});
+}
+function moveClip(from,to){if(from===to||to<0||to>=S.clips.length)return;const cur=S.clips[S.sel];const[c]=S.clips.splice(from,1);S.clips.splice(to,0,c);S.sel=cur?S.clips.indexOf(cur):-1;save();clipsUI()}
+$('#marks').onclick=e=>{const m=e.target.closest('[data-m]');if(m&&!run)selectClip(+m.dataset.m)};
+$('#sortt').onclick=()=>{if(run)return;const cur=S.clips[S.sel];S.clips.sort((x,y)=>x.a-y.a);S.sel=cur?S.clips.indexOf(cur):-1;save();clipsUI();toast('הקטעים סודרו לפי הזמן במשחק')};
+let dragI=null;
+const strip=$('#strip');
+strip.addEventListener('dragstart',e=>{const ch=e.target.closest('.chip');if(!ch||run)return;dragI=+ch.dataset.i;ch.classList.add('drag');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',String(dragI))}catch(_){}});
+strip.addEventListener('dragover',e=>{const ch=e.target.closest('.chip');if(dragI==null||!ch)return;e.preventDefault();strip.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));ch.classList.add('over')});
+strip.addEventListener('drop',e=>{const ch=e.target.closest('.chip');if(dragI==null||!ch)return;e.preventDefault();const f=dragI;dragI=null;moveClip(f,+ch.dataset.i)});
+strip.addEventListener('dragend',()=>{dragI=null;clipsUI()});
+$('#clipzone').onclick=e=>{
+  const b=e.target.closest('[data-a]');if(!b||run)return;
+  const i=+b.closest('.clip').dataset.i,c=S.clips[i],a=b.dataset.a;if(!c)return;S.cardPrev=false;
   if(a==='chk'){c.chk=b.checked;save();clipsUI();return}
-  if(a==='sel'){if(S.sel!==i){S.sel=i;S.spot=S.capMode=false}v.pause();v.currentTime=c.spot?c.spot.t:c.a}
-  else if(a==='play'){S.sel=i;S.spot=S.capMode=false;playSeq([c],false,false)}
-  else if(a==='up'&&i>0){[S.clips[i-1],S.clips[i]]=[c,S.clips[i-1]];S.sel=i-1}
-  else if(a==='down'&&i<S.clips.length-1){[S.clips[i+1],S.clips[i]]=[c,S.clips[i+1]];S.sel=i+1}
-  else if(a==='del'){S.clips.splice(i,1);S.sel=Math.min(S.sel,S.clips.length-1);S.spot=S.capMode=false;toast('הקטע נמחק',()=>{S.clips.splice(i,0,c);S.sel=i;save();clipsUI()})}
-  else if(a==='capmode'){S.capMode=!S.capMode;S.spot=false;v.pause()}
+  if(a==='sel'){selectClip(i);return}
+  if(a==='cf'){c.cf=b.checked;if(c.cfd==null)c.cfd=3}
+  else if(a==='close'){S.sel=-1;S.spot=S.capMode=false}
+  else if(a==='play'){S.spot=S.capMode=false;playSeq([c],false,false)}
+  else if(a==='up'){moveClip(i,i-1);return}
+  else if(a==='down'){moveClip(i,i+1);return}
+  else if(a==='del'){S.clips.splice(i,1);S.sel=-1;S.spot=S.capMode=false;toast('הקטע נמחק',()=>{S.clips.splice(i,0,c);S.sel=i;save();clipsUI()})}
+  else if(a==='capmode'){S.capMode=!S.capMode;S.spot=false;v.pause();if(S.capMode&&(v.currentTime<c.a||v.currentTime>c.b))v.currentTime=c.a+(+c.c0||0)}
   else if(a==='capreset'){c.cx=c.cy=null;S.capMode=false}
-  else if(a==='c0now'){const r=Math.max(0,v.currentTime-c.a);if(v.currentTime<c.a||v.currentTime>c.b)toast('עבור לרגע בתוך הקטע');else{c.c0=Math.round(r*10)/10;if(c.c1!=null&&c.c1<=c.c0)c.c1=null}}
-  else if(a==='c1now'){const r=v.currentTime-c.a;if(v.currentTime<c.a||v.currentTime>c.b)toast('עבור לרגע בתוך הקטע');else if(r<=(+c.c0||0))toast('הכיתוב צריך להיעלם אחרי שהוא מופיע');else c.c1=Math.round(r*10)/10}
-  else if(a==='spot'){S.spot=!S.spot;S.capMode=false;v.pause();if(S.spot){const t=c.spot?c.spot.t:v.currentTime;if(t<c.a||t>c.b)v.currentTime=c.a;else v.currentTime=t}}
+  else if(a==='c0now'){const q=Math.max(0,v.currentTime-c.a);if(v.currentTime<c.a||v.currentTime>c.b)toast('עבור לרגע בתוך הקטע');else{c.c0=Math.round(q*10)/10;if(c.c1!=null&&c.c1<=c.c0)c.c1=null}}
+  else if(a==='c1now'){const q=v.currentTime-c.a;if(v.currentTime<c.a||v.currentTime>c.b)toast('עבור לרגע בתוך הקטע');else if(q<=(+c.c0||0))toast('הכיתוב צריך להיעלם אחרי שהוא מופיע');else c.c1=Math.round(q*10)/10}
+  else if(a==='spot'){S.spot=!S.spot;S.capMode=false;v.pause();if(S.spot){const t=c.spot?c.spot.t:v.currentTime;v.currentTime=(t<c.a||t>c.b)?c.a:t}}
   else if(a==='unspot'){c.spot=null;S.spot=S.capMode=false}
   else if(a==='seta'){if(v.currentTime<c.b-.3)c.a=v.currentTime;else toast('ההתחלה חייבת להיות לפני הסוף')}
   else if(a==='setb'){if(v.currentTime>c.a+.3)c.b=v.currentTime;else toast('הסוף חייב להיות אחרי ההתחלה')}
   save();clipsUI();
 };
-$('#clips').oninput=e=>{
-  const f=e.target.dataset.f;if(!f)return;const c=S.clips[+e.target.closest('.clip').dataset.i];
+$('#clipzone').oninput=e=>{
+  const f=e.target.dataset.f;if(!f)return;const c=S.clips[+e.target.closest('.clip').dataset.i];if(!c)return;
   if(f==='r'){if(c.spot)c.spot.r=+e.target.value}
+  else if(f==='cfd'){c.cfd=+e.target.value;const sv=e.target.parentElement.querySelector('.cfdv');if(sv)sv.textContent=c.cfd+' שנ׳'}
   else if(f==='c0')c.c0=Math.max(0,+e.target.value||0);
-  else if(f==='c1')c.c1=e.target.value===''?null:Math.max(0,+e.target.value);else if(f==='speed'){c.speed=+e.target.value;clipsUI()}else c[f]=e.target.value;
+  else if(f==='c1')c.c1=e.target.value===''?null:Math.max(0,+e.target.value);
+  else if(f==='speed'){c.speed=+e.target.value;save();clipsUI();return}
+  else c[f]=e.target.value;
   save();
 };
 
@@ -544,15 +600,15 @@ document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{
   else if(a==='none'){S.clips.forEach(c=>c.chk=false)}
   else if(!ks.length)return;
   else if(a==='apply'){
-    const cap=$('#bcap').value.replace(/^\s+|\s+$/g,''),sp=$('#bspd').value,nm=$('#bname').value.trim(),c0=$('#bc0').value,c1=$('#bc1').value,ex=$('#bext').value;
-    if(!cap&&!sp&&!nm&&c0===''&&c1===''&&!ex)return toast('לא מילאת שום שינוי');
+    const cap=$('#bcap').value.replace(/^\s+|\s+$/g,''),sp=$('#bspd').value,nm=$('#bname').value.trim(),cf=$('#bcf').value,c0=$('#bc0').value,c1=$('#bc1').value,ex=$('#bext').value;
+    if(!cap&&!sp&&!nm&&!cf&&c0===''&&c1===''&&!ex)return toast('לא מילאת שום שינוי');
     ks.forEach(c=>{
-      if(cap)c.cap=cap;if(sp)c.speed=+sp;if(nm)c.name=nm;
+      if(cap)c.cap=cap;if(sp)c.speed=+sp;if(nm)c.name=nm;if(cf){c.cf=cf!=='0';if(c.cf)c.cfd=+cf}
       if(c0!=='')c.c0=Math.max(0,+c0);if(c1!=='')c.c1=Math.max(0,+c1);
       if(c.c1!=null&&c.c1<=(+c.c0||0))c.c1=null;
       if(ex){const d=+ex,na=Math.max(0,c.a-d),nb=Math.min(v.duration||c.b+d,c.b+d);if(nb-na>.3){c.a=na;c.b=nb;if(c.spot)c.spot.t=Math.min(Math.max(c.spot.t,c.a),c.b)}}
     });
-    ['#bcap','#bname','#bc0','#bc1'].forEach(q=>$(q).value='');['#bspd','#bext'].forEach(q=>$(q).value='');
+    ['#bcap','#bname','#bc0','#bc1'].forEach(q=>$(q).value='');['#bspd','#bext','#bcf'].forEach(q=>$(q).value='');
     toast('עודכנו '+ks.length+' קטעים');
   }
   else if(a==='copypos'){const s0=S.clips[S.sel];if(!s0||s0.cx==null)return;ks.forEach(c=>{c.cx=s0.cx;c.cy=s0.cy});toast('המיקום הועתק ל־'+ks.length+' קטעים')}
@@ -569,7 +625,7 @@ document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{
 function formUI(){
   $('#sbon').checked=S.sb.on;$('#home').value=S.sb.home;$('#away').value=S.sb.away;$('#hs').textContent=S.sb.hs;$('#as').textContent=S.sb.as;$('#off').value=S.sb.off;
   $('#kinfo').textContent=S.sb.kick==null?'השעון לא מוצג. עצור על שריקת הפתיחה בסרטון ולחץ "שריקת פתיחה כאן".':'שריקת הפתיחה ב־'+fmt(S.sb.kick)+' בסרטון. השעון רץ לפי הזמן בסרטון, גם בקטעים.';
-  const I=S.intro;$('#inon').checked=I.on;$('#ititle').value=I.title;$('#isub').value=I.sub;
+  const I=S.intro;$('#inon').checked=I.on;$('#expintro').checked=I.on;$('#expintro').disabled=!(introImg||I.title||I.sub);$('#ititle').value=I.title;$('#isub').value=I.sub;
   $('#idur').value=I.dur;$('#idurv').textContent=I.dur+' שנ׳';$('#itpos').value=I.tpos;$('#ibgm').value=I.bgm;$('#ibg').value=I.bg;
   $('#ifull').checked=I.full;$('#isize').value=I.is;$('#isizev').textContent=Math.round(I.is*100)+'%';
   $('#iimgopts').style.display=introImg?'block':'none';$('#iimgdel').hidden=!introImg;$('#isize').disabled=I.full;
@@ -583,8 +639,9 @@ $('#off').onchange=e=>{S.sb.off=+e.target.value;save()};
 document.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const[k,d]=b.dataset.sc.split(',');S.sb[k]=Math.max(0,S.sb[k]+ +d);save();formUI()});
 $('#kick').onclick=()=>{if(!v.src)return;S.sb.kick=v.currentTime;save();formUI()};
 $('#kclr').onclick=()=>{S.sb.kick=null;save();formUI()};
-$('#inon').onchange=e=>{S.intro.on=e.target.checked;save()};
-$('#ititle').oninput=e=>{S.intro.title=e.target.value;save()};
+$('#inon').onchange=e=>{S.intro.on=e.target.checked;save();formUI()};
+$('#expintro').onchange=e=>{S.intro.on=e.target.checked;save();formUI()};
+$('#ititle').oninput=e=>{S.intro.title=e.target.value;save();$('#expintro').disabled=!(introImg||S.intro.title||S.intro.sub)};
 $('#isub').oninput=e=>{S.intro.sub=e.target.value;save()};
 $('#idur').oninput=e=>{S.intro.dur=+e.target.value;$('#idurv').textContent=S.intro.dur+' שנ׳';save()};
 $('#itpos').onchange=e=>{S.intro.tpos=e.target.value;save()};
@@ -635,13 +692,13 @@ async function playSeq(list,record,withIntro=true){
   if(record)ensureAudio();
   document.body.classList.add('running');
   const intro=S.intro.on&&withIntro,FZ=1900;S.cardPrev=false;modeUI();
-  const total=list.reduce((s,c)=>s+(c.b-c.a)/c.speed+(c.spot?FZ/1000:0),0)+(intro?(S.intro.dur||3):0);
+  const total=list.reduce((s,c)=>s+(c.b-c.a)/c.speed+(c.spot?FZ/1000:0)+(c.cf&&c.cap?(+c.cfd||3):0),0)+(intro?(S.intro.dur||3):0);
   let rec=null,chunks=[],mime='',t0=performance.now(),pausedFor=0;
   const pg=setInterval(()=>{$('#pg').style.width=Math.min(100,(performance.now()-t0-pausedFor)/1000/total*100)+'%'},250);
   try{
     await seek(list[0].a);await wait(80);
     if(record){
-      const st=cv.captureStream(S.fps);
+      const st=cv.captureStream(S.fps);capTrack=st.getVideoTracks()[0]||null;
       if(S.aud&&aDest)aDest.stream.getAudioTracks().forEach(t=>st.addTrack(t));
       mime=pickMime();
       rec=new MediaRecorder(st,mime?{mimeType:mime,videoBitsPerSecond:rate(),audioBitsPerSecond:192000}:{videoBitsPerSecond:rate()});
@@ -654,21 +711,28 @@ async function playSeq(list,record,withIntro=true){
       if(tok.stop)break;
       if(Math.abs(v.currentTime-c.a)>.05){const p0=performance.now();if(rec&&rec.state==='recording')rec.pause();await seek(c.a);await wait(80);if(rec&&rec.state==='paused')rec.resume();pausedFor+=performance.now()-p0}
       v.playbackRate=c.speed||1;
-      const sp=c.spot?{...c.spot,name:c.name}:null;
+      const sp=c.spot?{...c.spot,name:c.name}:null,cl=t=>Math.min(Math.max(t,c.a),c.b-.04);
+      const ev=[];
+      if(sp)ev.push({t:cl(sp.t),d:FZ/1000,spot:true});
+      if(c.cf&&c.cap)ev.push({t:cl(c.a+(+c.c0||0)),d:+c.cfd||3});
+      ev.sort((x,y)=>x.t-y.t);
+      for(let k=1;k<ev.length;k++)if(ev[k].t-ev[k-1].t<.06){ev[k-1].d=Math.max(ev[k-1].d,ev[k].d);ev[k-1].spot=ev[k-1].spot||ev[k].spot;ev.splice(k--,1)}
+      let spEnd=null;
+      const ov=()=>{const o={cap:capOf(c)};if(sp&&spEnd!=null){const k=1-(performance.now()-spEnd)/600;if(k>0){o.spot=sp;o.k=k}}return o};
       await v.play().catch(()=>{});
-      if(sp){
-        const st=Math.min(Math.max(sp.t,c.a),c.b);
-        await until(()=>v.currentTime>=st,()=>({cap:capOf(c)}),tok);
-        v.pause();
-        await hold(FZ,k=>({cap:capOf(c),spot:sp,k:Math.min(1,k*5)}),tok);
+      for(const e of ev){
+        await until(()=>v.currentTime>=e.t,ov,tok);if(tok.stop)break;
+        v.pause();const h0=performance.now();
+        await hold(e.d*1000,()=>{const o=ov();if(e.spot){o.spot=sp;o.k=Math.min(1,(performance.now()-h0)/380)}return o},tok);
+        if(e.spot)spEnd=performance.now();
         if(tok.stop)break;
-        await v.play().catch(()=>{});const t1=performance.now();
-        await until(()=>v.currentTime>=c.b,()=>({cap:capOf(c),spot:sp,k:Math.max(0,1-(performance.now()-t1)/600)}),tok);
-      }else await until(()=>v.currentTime>=c.b,()=>({cap:capOf(c)}),tok);
+        await v.play().catch(()=>{});
+      }
+      if(!tok.stop)await until(()=>v.currentTime>=c.b,ov,tok);
       v.pause();
     }
   }finally{
-    clearInterval(pg);frameFn=null;v.pause();v.playbackRate=1;run=null;
+    clearInterval(pg);frameFn=null;capTrack=null;v.pause();v.playbackRate=1;run=null;
     document.body.classList.remove('running');$('#pg').style.width='0';
   }
   if(rec){
