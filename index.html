@@ -230,7 +230,10 @@ body.running .norun{opacity:.4;pointer-events:none}
     <p class="note" id="expnote">הייצוא מנגן את הקטעים בזמן אמת ומקליט אותם, אז הוא לוקח בערך את אורך הסרטון הסופי. בטלפון ישן, 4K עלול לקפוץ; אם כך, בחר 1080p.</p>
     <div id="result">
       <video id="out" controls playsinline></video>
-      <div class="bar"><button id="save" class="pri">שמור למכשיר</button><span class="note" id="rinfo"></span></div>
+      <label class="f" style="margin-top:10px">שם הקובץ
+        <span style="display:flex;gap:6px;align-items:center"><input type="text" id="fn" style="flex:1"><b id="fnext" dir="ltr" style="color:var(--mute);font-weight:500">.mp4</b></span></label>
+      <div class="bar" style="margin-top:0"><button id="save" class="pri">שמור…</button><span class="note" id="rinfo"></span></div>
+      <p class="note" id="savenote"></p>
     </div>
   </section>
 
@@ -758,15 +761,27 @@ async function playSeq(list,record,withIntro=true){
     const o=$('#out');if(o.src)URL.revokeObjectURL(o.src);o.src=URL.createObjectURL(resBlob);
     $('#rinfo').textContent=(resBlob.size/1048576).toFixed(1)+' MB · '+resExt.toUpperCase();
     $('#result').classList.add('show');
+    const dt=new Date(),d2=n=>String(n).padStart(2,'0');
+    if(!$('#fn').dataset.edited)$('#fn').value=((S.intro.title||'קטעי כדורגל')+' '+d2(dt.getDate())+'-'+d2(dt.getMonth()+1)+'-'+dt.getFullYear()).replace(/[\\/:*?"<>|]/g,'').trim();
+    $('#fnext').textContent='.'+resExt;
+    $('#savenote').textContent=inFrame?'כאן בתוך Claude הקובץ נשמר בשם שכתבת לתיקיית ההורדות (באייפון נפתח חלון השיתוף, ושם בוחרים "שמור בקבצים" ותיקייה). כדי לבחור תיקייה במחשב, פתח את העורך מהקישור idankru.github.io/football-video-editor.':canPick?'בלחיצה על "שמור…" ייפתח חלון שבו תבחר תיקייה ותוכל לשנות את השם.':'הקובץ יישמר בשם שכתבת. בטלפון הוא נשמר בתיקיית ההורדות, ובאייפון נפתח חלון השיתוף שבו בוחרים "שמור בקבצים" ותיקייה.';
     toast('הסרטון מוכן');
   }
 }
 (async()=>{try{if(window.claude&&window.claude.use)dl=await window.claude.use('downloads')}catch(e){dl=null}})();
+const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})(),canPick=!!window.showSaveFilePicker&&!inFrame;
+$('#fn').oninput=()=>{$('#fn').dataset.edited='1'};
 $('#save').onclick=async()=>{
   if(!resBlob)return;
-  const name=(S.intro.title||'קטעי כדורגל').replace(/[\\/:*?"<>|]/g,'').trim()||'clips';
-  if(!dl){const a=document.createElement('a');a.href=URL.createObjectURL(resBlob);a.download=name+'.'+resExt;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return}
-  try{await dl.save({filename:name+'.'+resExt,data:resBlob});toast('נשמר')}
+  const name=$('#fn').value.replace(/\.(mp4|webm)$/i,'').replace(/[\\/:*?"<>|]/g,'').trim()||'clips',full=name+'.'+resExt;
+  if(canPick){
+    try{
+      const h=await window.showSaveFilePicker({suggestedName:full,types:[{description:'סרטון',accept:{[resBlob.type||('video/'+resExt)]:['.'+resExt]}}]});
+      const w=await h.createWritable();await w.write(resBlob);await w.close();toast('נשמר: '+h.name);return;
+    }catch(e){if(e&&e.name==='AbortError')return toast('השמירה בוטלה')}
+  }
+  if(!dl){const a=document.createElement('a');a.href=URL.createObjectURL(resBlob);a.download=full;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return}
+  try{await dl.save({filename:full,data:resBlob});toast('נשמר: '+full)}
   catch(e){const m={declined:'השמירה בוטלה',rate_limited:'רגע, נסה שוב בעוד כמה שניות',too_large:'הקובץ גדול מדי. ייצא פחות קטעים.',host_unavailable:'האפליקציה לא יכולה לשמור קבצים. פתח את הדף בדפדפן.'};toast(m[e&&e.code]||'לא הצלחתי לשמור את הקובץ')}
 };
 
