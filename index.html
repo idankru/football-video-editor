@@ -430,13 +430,28 @@ function loop(){
   if(v.readyState>=2||frameFn){render(frameFn?frameFn():S.cardPrev?{card:true,k:1}:editOpts());if(capTrack&&capTrack.requestFrame){const n=performance.now();if(n-lastRF>=1000/S.fps-4){lastRF=n;try{capTrack.requestFrame()}catch(e){}}}}
   if(!dragTL)$('#tl').value=v.currentTime;
   $('#tc').textContent=fmt(v.currentTime)+' / '+fmt(v.duration);
+  freezeWatch();
   requestAnimationFrame(loop);
+}
+let prevT=0,frzTimer=null;
+function freezeWatch(){
+  const t=v.currentTime;
+  if(!run&&!v.paused&&!frzTimer){
+    outer:for(const c of S.clips){
+      const pts=[];if(c.cf)pts.push([c.a+(+c.c0||0),+c.cfd||3]);if(c.spot)pts.push([Math.min(Math.max(c.spot.t,c.a),c.b),1.9]);
+      for(const[ft,d]of pts){if(prevT<ft&&t>=ft&&t-ft<.6){
+        v.pause();v.currentTime=ft;
+        frzTimer=setTimeout(()=>{frzTimer=null;if(v.paused&&!run)v.play().catch(()=>{})},d*1000);
+        break outer}}
+    }
+  }
+  prevT=t;
 }
 requestAnimationFrame(loop);
 
 /* ---------- transport ---------- */
 const seekBy=d=>{v.currentTime=Math.min(Math.max(0,v.currentTime+d),v.duration||0)};
-const togglePlay=()=>{if(!v.src||run)return;v.paused?v.play().catch(()=>{}):v.pause()};
+const togglePlay=()=>{if(!v.src||run)return;if(frzTimer){clearTimeout(frzTimer);frzTimer=null;prevT=v.currentTime}v.paused?v.play().catch(()=>{}):v.pause()};
 $('#play').onclick=togglePlay;
 $('#b5').onclick=()=>seekBy(-5);$('#f5').onclick=()=>seekBy(5);
 $('#pf').onclick=()=>{v.pause();seekBy(-FR)};$('#nf').onclick=()=>{v.pause();seekBy(FR)};
@@ -478,7 +493,7 @@ function marksUI(){
    +(S.inT!=null?`<b style="left:${S.inT/d*100}%"></b>`:'')+(S.outT!=null?`<b class="o" style="left:${S.outT/d*100}%"></b>`:'');
 }
 function thumb(){try{const c=document.createElement('canvas');c.width=192;c.height=Math.round(192*cv.height/cv.width)||108;c.getContext('2d').drawImage(v,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}catch(e){return null}}
-const flags=c=>[c.spot?'שחקן מסומן':'',c.cf&&c.cap?'הקפאה':'',c.speed!=1?'איטי':''].filter(Boolean).join(' · ');
+const flags=c=>[c.spot?'שחקן מסומן':'',c.cf?'הקפאה':'',c.speed!=1?'איטי':''].filter(Boolean).join(' · ');
 function optHTML(c,i){
   const L=(c.b-c.a).toFixed(1);
   return `<div class="optp clip" data-i="${i}">
@@ -495,7 +510,7 @@ function optHTML(c,i){
    <div class="bar" style="margin-top:0"><button data-a="c0now">מופיע מעכשיו</button><button data-a="c1now">נעלם עכשיו</button></div>
    <p class="note" style="margin:0 0 6px">שניות מתחילת הקטע (אורכו ${L} שנ׳). "נעלם אחרי" ריק = עד הסוף.</p>
    <label class="chk"><input type="checkbox" data-a="cf" ${c.cf?'checked':''}> הקפא את התמונה כשהכיתוב מופיע</label>
-   ${c.cf?`<label class="f">משך ההקפאה: <span class="cfdv">${c.cfd??3} שנ׳</span><input type="range" data-f="cfd" min="0.5" max="10" step="0.5" value="${c.cfd??3}"></label>${c.cap?'':'<p class="note" style="margin:0">כתוב כיתוב כדי שההקפאה תפעל.</p>'}`:''}
+   ${c.cf?`<label class="f">משך ההקפאה: <span class="cfdv">${c.cfd??3} שנ׳</span><input type="range" data-f="cfd" min="0.5" max="10" step="0.5" value="${c.cfd??3}"></label><p class="note" style="margin:0">ההקפאה עובדת גם בכפתור "נגן" הרגיל, בתצוגה המקדימה ובייצוא.</p>`:''}
   </div><div>
    <h4>שחקן ותזמון</h4>
    <label class="f">שם השחקן (מעל הסימון)<input type="text" data-f="name" value="${esc(c.name)}"></label>
@@ -692,7 +707,7 @@ async function playSeq(list,record,withIntro=true){
   if(record)ensureAudio();
   document.body.classList.add('running');
   const intro=S.intro.on&&withIntro,FZ=1900;S.cardPrev=false;modeUI();
-  const total=list.reduce((s,c)=>s+(c.b-c.a)/c.speed+(c.spot?FZ/1000:0)+(c.cf&&c.cap?(+c.cfd||3):0),0)+(intro?(S.intro.dur||3):0);
+  const total=list.reduce((s,c)=>s+(c.b-c.a)/c.speed+(c.spot?FZ/1000:0)+(c.cf?(+c.cfd||3):0),0)+(intro?(S.intro.dur||3):0);
   let rec=null,chunks=[],mime='',t0=performance.now(),pausedFor=0;
   const pg=setInterval(()=>{$('#pg').style.width=Math.min(100,(performance.now()-t0-pausedFor)/1000/total*100)+'%'},250);
   try{
@@ -714,7 +729,7 @@ async function playSeq(list,record,withIntro=true){
       const sp=c.spot?{...c.spot,name:c.name}:null,cl=t=>Math.min(Math.max(t,c.a),c.b-.04);
       const ev=[];
       if(sp)ev.push({t:cl(sp.t),d:FZ/1000,spot:true});
-      if(c.cf&&c.cap)ev.push({t:cl(c.a+(+c.c0||0)),d:+c.cfd||3});
+      if(c.cf)ev.push({t:cl(c.a+(+c.c0||0)),d:+c.cfd||3});
       ev.sort((x,y)=>x.t-y.t);
       for(let k=1;k<ev.length;k++)if(ev[k].t-ev[k-1].t<.06){ev[k-1].d=Math.max(ev[k-1].d,ev[k].d);ev[k-1].spot=ev[k-1].spot||ev[k].spot;ev.splice(k--,1)}
       let spEnd=null;
