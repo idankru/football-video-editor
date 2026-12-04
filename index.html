@@ -237,6 +237,13 @@ body.running .norun{opacity:.4;pointer-events:none}
     </div>
   </section>
 
+  <section class="panel">
+    <h2>גיבוי פרויקט</h2>
+    <p class="note" style="margin:0 0 8px">שומר את כל העריכה לקובץ קטן: קטעים, כיתובים, סימוני שחקנים, הקפאות, לוח תוצאות, פתיחה וסגנון. את הקובץ אפשר לפתוח בכל מכשיר ובכל דפדפן, יחד עם סרטון המקור.</p>
+    <div class="bar" style="margin-top:0"><button id="psave" class="pri">שמור פרויקט לקובץ</button><label class="btn">פתח פרויקט<input type="file" id="pload" accept=".json,application/json" hidden></label></div>
+    <p class="note" id="pnote"></p>
+  </section>
+
   <details class="panel" open>
     <summary>לוח תוצאות</summary>
     <label class="chk"><input type="checkbox" id="sbon"> הצג לוח תוצאות</label>
@@ -319,7 +326,8 @@ $('#tbtn').onclick=()=>{if(undo)undo();undo=null;$('#toast').classList.remove('s
 function save(){try{localStorage.setItem('fve:intro',JSON.stringify(S.intro))}catch(e){}if(!key)return;try{localStorage.setItem(key,JSON.stringify({clips:S.clips,sb:S.sb}))}catch(e){toast('האחסון בדפדפן מלא, חלק מהעבודה לא נשמר')}}
 function load(){try{const d=JSON.parse(localStorage.getItem(key)||'null');if(d){S.clips=d.clips||[];Object.assign(S.sb,d.sb||{});if(S.clips.length)toast('שוחזרו '+S.clips.length+' קטעים מהעבודה הקודמת על הסרטון הזה')}else S.clips=[]}catch(e){S.clips=[]}S.sel=-1;S.inT=S.outT=null}
 
-function openFile(f){if(!f)return;stopSeq();if(v.src)URL.revokeObjectURL(v.src);key='fve:'+f.name+':'+f.size;load();v.src=URL.createObjectURL(f);$('#fname').textContent=f.name;formUI()}
+let curFile=null,pendingProj=null;
+function openFile(f){if(!f)return;stopSeq();if(v.src)URL.revokeObjectURL(v.src);key='fve:'+f.name+':'+f.size;curFile={name:f.name,size:f.size};load();if(pendingProj){const d=pendingProj;pendingProj=null;applyProject(d,true)}v.src=URL.createObjectURL(f);$('#fname').textContent=f.name;formUI()}
 $('#file').onchange=e=>openFile(e.target.files[0]);
 $('#file2').onchange=e=>openFile(e.target.files[0]);
 function sizeCanvas(){
@@ -771,18 +779,63 @@ async function playSeq(list,record,withIntro=true){
 (async()=>{try{if(window.claude&&window.claude.use)dl=await window.claude.use('downloads')}catch(e){dl=null}})();
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})(),canPick=!!window.showSaveFilePicker&&!inFrame;
 $('#fn').oninput=()=>{$('#fn').dataset.edited='1'};
-$('#save').onclick=async()=>{
-  if(!resBlob)return;
-  const name=$('#fn').value.replace(/\.(mp4|webm)$/i,'').replace(/[\\/:*?"<>|]/g,'').trim()||'clips',full=name+'.'+resExt;
+async function saveBlob(blob,full,desc,mime,ext){
   if(canPick){
-    try{
-      const h=await window.showSaveFilePicker({suggestedName:full,types:[{description:'סרטון',accept:{[resBlob.type||('video/'+resExt)]:['.'+resExt]}}]});
-      const w=await h.createWritable();await w.write(resBlob);await w.close();toast('נשמר: '+h.name);return;
-    }catch(e){if(e&&e.name==='AbortError')return toast('השמירה בוטלה')}
+    try{const h=await window.showSaveFilePicker({suggestedName:full,types:[{description:desc,accept:{[mime]:['.'+ext]}}]});
+      const w=await h.createWritable();await w.write(blob);await w.close();toast('נשמר: '+h.name);return true;
+    }catch(e){if(e&&e.name==='AbortError'){toast('השמירה בוטלה');return false}}
   }
-  if(!dl){const a=document.createElement('a');a.href=URL.createObjectURL(resBlob);a.download=full;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return}
-  try{await dl.save({filename:full,data:resBlob});toast('נשמר: '+full)}
-  catch(e){const m={declined:'השמירה בוטלה',rate_limited:'רגע, נסה שוב בעוד כמה שניות',too_large:'הקובץ גדול מדי. ייצא פחות קטעים.',host_unavailable:'האפליקציה לא יכולה לשמור קבצים. פתח את הדף בדפדפן.'};toast(m[e&&e.code]||'לא הצלחתי לשמור את הקובץ')}
+  if(!dl){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=full;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true}
+  try{await dl.save({filename:full,data:blob});toast('נשמר: '+full);return true}
+  catch(e){const m={declined:'השמירה בוטלה',rate_limited:'רגע, נסה שוב בעוד כמה שניות',too_large:'הקובץ גדול מדי.',host_unavailable:'האפליקציה לא יכולה לשמור קבצים. פתח את הדף בדפדפן.'};toast(m[e&&e.code]||'לא הצלחתי לשמור את הקובץ');return false}
+}
+const cleanName=t=>String(t||'').replace(/[\\/:*?"<>|]/g,'').trim();
+$('#save').onclick=()=>{
+  if(!resBlob)return;
+  const name=cleanName($('#fn').value.replace(/\.(mp4|webm)$/i,''))||'clips';
+  saveBlob(resBlob,name+'.'+resExt,'סרטון',resBlob.type||('video/'+resExt),resExt);
+};
+/* ---------- project backup ---------- */
+const isImg=u=>typeof u==='string'&&/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(u);
+const num=(x,d=0)=>Number.isFinite(+x)?+x:d;
+$('#psave').onclick=()=>{
+  if(!S.clips.length&&!curFile)return toast('אין עדיין עריכה לשמור');
+  let img=null;try{img=localStorage.getItem('fve:introimg')}catch(e){}
+  const d={app:'football-video-editor',ver:1,saved:Date.now(),src:curFile,clips:S.clips,sb:S.sb,intro:S.intro,introImg:img,cst:S.cst,defPos:S.defPos};
+  const base=curFile?curFile.name.replace(/\.[^.]+$/,''):'פרויקט';
+  saveBlob(new Blob([JSON.stringify(d)],{type:'application/json'}),cleanName(base+' - עריכה')+'.json','פרויקט עריכה','application/json','json')
+    .then(ok=>{if(ok)$('#pnote').textContent='נשמר גיבוי של '+S.clips.length+' קטעים.'});
+};
+function sanitizeClip(c){
+  if(!c||typeof c!=='object')return null;const a=num(c.a),b=num(c.b);if(!(b>a))return null;
+  const sp=c.spot&&typeof c.spot==='object'?{x:num(c.spot.x,.5),y:num(c.spot.y,.5),r:num(c.spot.r,.05),t:num(c.spot.t,a),ax:c.spot.ax==null?null:num(c.spot.ax),ay:c.spot.ay==null?null:num(c.spot.ay)}:null;
+  const st=c.st&&typeof c.st==='object'?{...S.cst,...c.st}:undefined;
+  const o={a,b,speed:[1,.75,.5,.25].includes(+c.speed)?+c.speed:1,cap:String(c.cap||''),name:String(c.name||''),spot:sp,th:isImg(c.th)?c.th:null,
+    c0:num(c.c0),c1:c.c1==null?null:num(c.c1),cx:c.cx==null?null:num(c.cx),cy:c.cy==null?null:num(c.cy),cf:!!c.cf,cfd:num(c.cfd,3),chk:false};
+  if(st)o.st=st;return o;
+}
+function applyProject(d,quiet){
+  S.clips=(Array.isArray(d.clips)?d.clips:[]).map(sanitizeClip).filter(Boolean);
+  if(d.sb&&typeof d.sb==='object')Object.assign(S.sb,{home:String(d.sb.home??S.sb.home),away:String(d.sb.away??S.sb.away),hs:num(d.sb.hs),as:num(d.sb.as),on:!!d.sb.on,kick:d.sb.kick==null?null:num(d.sb.kick),off:num(d.sb.off)});
+  if(d.intro&&typeof d.intro==='object')Object.assign(S.intro,d.intro,{title:String(d.intro.title||''),sub:String(d.intro.sub||'')});
+  if(d.cst&&typeof d.cst==='object')Object.assign(S.cst,d.cst);
+  if(d.defPos&&typeof d.defPos==='object')S.defPos={x:d.defPos.x==null?null:num(d.defPos.x),y:d.defPos.y==null?null:num(d.defPos.y)};
+  if(isImg(d.introImg)){try{localStorage.setItem('fve:introimg',d.introImg)}catch(e){}const im=new Image();im.onload=()=>{introImg=im;formUI()};im.src=d.introImg}
+  S.sel=-1;S.spot=S.capMode=S.cardPrev=false;saveStyle();save();ui();
+  const diff=d.src&&curFile&&(d.src.name!==curFile.name||d.src.size!==curFile.size);
+  $('#pnote').textContent='נטען פרויקט עם '+S.clips.length+' קטעים'+(d.src?' (סרטון מקור: '+String(d.src.name)+')':'')+'.';
+  if(diff)toast('שים לב: הפרויקט נשמר על סרטון אחר ('+String(d.src.name)+'). ודא שזה אותו סרטון.');
+  else if(!quiet)toast('הפרויקט נטען');
+}
+$('#pload').onchange=e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  f.text().then(t=>{
+    let d;try{d=JSON.parse(t)}catch(err){return toast('הקובץ הזה לא נראה כמו פרויקט של העורך')}
+    if(!d||d.app!=='football-video-editor'||!Array.isArray(d.clips))return toast('הקובץ הזה לא נראה כמו פרויקט של העורך');
+    if(run)stopSeq();
+    if(!v.src){pendingProj=d;$('#pnote').textContent='הפרויקט מוכן. עכשיו בחר את סרטון המקור'+(d.src?': '+String(d.src.name):'')+'.';toast('עכשיו בחר את סרטון המקור');return}
+    applyProject(d);
+  });
 };
 
 /* ---------- keyboard ---------- */
