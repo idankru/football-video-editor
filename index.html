@@ -19,6 +19,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#eef2ec,#0a1410);--panel:light-dark(#fff,#12211a);--ink:light-dark(#0f1d16,#e8efe9);--mute:light-dark(#5a6a61,#91a498);--line:light-dark(#d5ded7,#22372b);--pitch:#0f4a2e;--acc:#ffc61a;--rec:#e5484d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,"Segoe UI",Arial,sans-serif;overflow-x:clip}
 header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px max(3vw,14px);background:var(--pitch);color:#f4f8f2}
 header h1{font-size:22px;margin:0;font-weight:800;line-height:1.1}
@@ -674,7 +675,7 @@ function aiHTML(c,i){
   <div class="seg"><button data-a="tag" data-v="good" class="good ${c.tag==='good'?'on':''}">✓ טוב</button><button data-a="tag" data-v="bad" class="bad ${c.tag==='bad'?'on':''}">✗ לא טוב</button>${c.tag?'<button data-a="tag" data-v="">נקה תיוג</button>':''}</div>
   ${sampleFn&&aiMax?`<div class="bar" style="margin-top:0">${busy?'<button data-a="aistop">עצור</button>':`<button data-a="ai" class="pri" ${aiBusy?'disabled':''}>${A?'נתח שוב עם AI':'נתח עם AI'}</button>`}</div>
    <p class="aistat" id="aistat">${busy?esc(aiBusy.msg):(!S.ai.num&&!S.ai.name?'כדאי למלא בצד את מספר השחקן וצבע החולצה ב"הגדרות ניתוח AI".':'')}</p>`
-   :`<p class="note" style="margin:0">${sampleFn===null?'ניתוח AI זמין כשפותחים את העורך מתוך Claude.':'ניתוח AI לא זמין כאן.'} התיוג הידני עובד בכל מקום.</p>`}
+   :`<p class="note" style="margin:0">${window.claude?'ניתוח AI לא נטען בתצוגה הזו. רענן את העמוד, או פתח את העורך בעמוד מלא ב-Claude.':'ניתוח AI זמין רק בגרסת העורך שנפתחת מתוך Claude.'} התיוג הידני עובד בכל מקום.</p>`}
   ${A?`<div class="aicard">
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="vchip ${esc(A.verdict)}">${esc(VERD[A.verdict]||A.verdict)}</span><span class="note" style="margin:0">${esc(A.action||'')} · ${esc(CONF[A.confidence]||'')}${A.identified===false?' · השחקן לא זוהה בוודאות':''}</span></div>
     <p><b>מה קרה:</b> ${esc(A.what)}</p>${A.why?`<p><b>למה:</b> ${esc(A.why)}</p>`:''}${A.learn?`<p><b>מה ללמוד:</b> ${esc(A.learn)}</p>`:''}
@@ -729,7 +730,7 @@ async function aiAnalyze(c,i,ctl){
   }finally{aiBusy=null;clipsUI()}
 }
 async function aiBatch(list){
-  if(!sampleFn||!aiMax)return toast('ניתוח AI זמין כשפותחים את העורך מתוך Claude.');
+  if(!sampleFn||!aiMax)return toast(window.claude?'ניתוח AI לא נטען בתצוגה הזו. רענן את העמוד, או פתח את העורך בעמוד מלא ב-Claude.':'ניתוח AI זמין רק בגרסת העורך שנפתחת מתוך Claude.');
   if(aiBusy)return;const ctl=new AbortController();let n=0;
   for(const c of list){const i=S.clips.indexOf(c);if(i<0)continue;S.sel=i;const ok=await aiAnalyze(c,i,ctl);if(!ok)break;n++;toast('נותחו '+n+' מתוך '+list.length)}
 }
