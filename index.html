@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>עורך קטעי כדורגל</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f4a2e">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -128,6 +132,7 @@ body.running .norun{opacity:.4;pointer-events:none}
 <header>
   <h1>עורך קטעי כדורגל</h1><small>חותכים, מסמנים שחקן, מייצאים</small>
   <span class="sp"></span><span id="fname"></span>
+  <button id="inst" hidden style="background:var(--acc);color:#1a1400;border-color:var(--acc);font-weight:700">התקן כתוכנה במחשב</button>
   <label class="btn" style="background:transparent;color:#fff;border-color:#5f8f74">בחר סרטונים<input id="file2" type="file" accept="video/*" multiple hidden></label>
 </header>
 
@@ -983,6 +988,22 @@ addEventListener('keydown',e=>{
   else if(k==='i'||k==='ן')$('#mi').click();
   else if(k==='o'||k==='ם')$('#mo').click();
   else if(k==='q'||k==='/')$('#quick').click();
+});
+
+/* ---------- install as an app ---------- */
+let instEv=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: window-controls-overlay)').matches||navigator.standalone;
+if(!inFrame&&location.protocol==='https:'&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if(!inFrame&&!standalone()&&location.protocol==='https:')$('#inst').hidden=false;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(!inFrame&&!standalone())$('#inst').hidden=false});
+addEventListener('appinstalled',()=>{$('#inst').hidden=true;instEv=null;toast('התוכנה הותקנה. אפשר לפתוח אותה מתפריט התחל או משולחן העבודה.')});
+$('#inst').onclick=async()=>{
+  if(instEv){instEv.prompt();const r=await instEv.userChoice.catch(()=>null);if(r&&r.outcome==='accepted')$('#inst').hidden=true;instEv=null;return}
+  toast('ב-Chrome: תפריט ⋮ ← "העברה, שמירה ושיתוף" ← "התקנת הדף כאפליקציה". ב-Edge: תפריט … ← "אפליקציות" ← "התקן אתר זה כאפליקציה".');
+};
+if('launchQueue' in window&&window.launchQueue)window.launchQueue.setConsumer(async p=>{
+  if(!p||!p.files||!p.files.length)return;
+  try{const fs=await Promise.all(p.files.map(h=>h.getFile()));openFiles(fs,false)}catch(e){toast('לא הצלחתי לפתוח את הקובץ')}
 });
 
 function ui(){clipsUI();formUI()}
