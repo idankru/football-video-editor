@@ -113,6 +113,15 @@ input[type=text],input[type=number],select{font:inherit;font-size:16px;min-heigh
 .sw{width:36px;min-width:36px;min-height:36px!important;height:36px;border-radius:50%!important;padding:0!important;border:2px solid rgba(0,0,0,.25)!important}
 .sw.on{outline:3px solid var(--ink);outline-offset:2px}
 .alist{display:grid;gap:6px;margin:8px 0}.arow{display:flex;gap:6px}.arow>button:first-child{flex:1;justify-content:flex-start}.arow.on>button:first-child{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--panel))}
+.seg button.good.on{background:#1f9d55;border-color:#1f9d55;color:#fff}.seg button.bad.on{background:var(--rec);border-color:var(--rec);color:#fff}
+.chip.tg-good .th b{background:#1f9d55}.chip.tg-bad .th b{background:var(--rec)}
+.chip.tg-good{border-bottom:4px solid #1f9d55}.chip.tg-bad{border-bottom:4px solid var(--rec)}
+.aicard{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--bg)}
+.aicard p{margin:4px 0 8px}.aicard b{font-weight:700}
+.vchip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 12px;font-weight:700;font-size:14px;color:#fff;background:#6b7a72}
+.vchip.good{background:#1f9d55}.vchip.bad{background:var(--rec)}.vchip.neutral{background:#3f6fb5}
+.aistat{font-size:14px;color:var(--mute);margin:8px 0 0;min-height:1.4em}
+.tally{font-size:14px;color:var(--mute)}.tally b{color:var(--ink)}
 .prog{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin:10px 0;display:none}
 .prog i{display:block;height:100%;width:0;background:var(--rec);transition:width .2s}
 body.running .prog{display:block}
@@ -162,7 +171,7 @@ body.running .norun{opacity:.4;pointer-events:none}
     <button id="quick" title="6 שניות לפני ו-4 אחרי הרגע הנוכחי">קטע מהיר סביב הרגע</button>
   </div>
   <div id="clipzone">
-    <div class="striphead"><h2>קטעים <span class="n" id="cnt">0</span></h2><span class="note">לחץ על קטע כדי לפתוח את האפשרויות שלו · גרור כדי לשנות סדר</span><button id="sortt">סדר לפי זמן במשחק</button><label class="btn">+ הוסף סרטונים<input id="fileadd" type="file" accept="video/*" multiple hidden></label></div>
+    <div class="striphead"><h2>קטעים <span class="n" id="cnt">0</span></h2><span class="tally" id="tally"></span><span class="note">לחץ על קטע כדי לפתוח את האפשרויות שלו · גרור כדי לשנות סדר</span><button id="sortt">סדר לפי זמן במשחק</button><label class="btn">+ הוסף סרטונים<input id="fileadd" type="file" accept="video/*" multiple hidden></label></div>
     <div id="strip" class="strip"></div>
     <div id="opt"></div>
   </div>
@@ -198,6 +207,10 @@ body.running .norun{opacity:.4;pointer-events:none}
         <button data-b="play">נגן נבחרים</button>
         <button data-b="export" class="rec">ייצא נבחרים</button>
         <button data-b="del">מחק נבחרים</button>
+      </div>
+      <div class="bar" id="bulkai" hidden>
+        <button data-b="ai" class="pri">נתח עם AI את הנבחרים</button>
+        <button data-b="tgood">סמן טוב</button><button data-b="tbad">סמן לא טוב</button>
       </div>
     </div>
   </section>
@@ -249,6 +262,24 @@ body.running .norun{opacity:.4;pointer-events:none}
       <p class="note" id="savenote"></p>
     </div>
   </section>
+
+  <details class="panel" open>
+    <summary>הגדרות ניתוח AI</summary>
+    <p class="note" style="margin:0 0 8px" id="ainote">הפרטים האלה נשלחים יחד עם כל קטע כדי שה-AI יידע במי להתמקד.</p>
+    <div class="g2">
+      <label class="f">מספר השחקן<input type="text" id="ai-num" inputmode="numeric" placeholder="למשל 16"></label>
+      <label class="f">שם (לא חובה)<input type="text" id="ai-name"></label>
+    </div>
+    <div class="g2">
+      <label class="f">הקבוצה שלו<input type="text" id="ai-team" placeholder="מכבי יפו"></label>
+      <label class="f">צבע החולצה<input type="text" id="ai-shirt" placeholder="למשל כתום-שחור"></label>
+    </div>
+    <div class="g2">
+      <label class="f">עמדה<input type="text" id="ai-pos" placeholder="למשל קשר אחורי"></label>
+      <label class="f">היריב (לא חובה)<input type="text" id="ai-opp"></label>
+    </div>
+    <label class="f">על מה להתמקד (לא חובה)<input type="text" id="ai-focus" placeholder="למשל: קבלת כדור תחת לחץ, מיקום בהגנה"></label>
+  </details>
 
   <section class="panel">
     <h2>גיבוי פרויקט</h2>
@@ -603,7 +634,7 @@ function marksUI(){
    +(S.inT!=null?`<b style="left:${S.inT/d*100}%"></b>`:'')+(S.outT!=null?`<b class="o" style="left:${S.outT/d*100}%"></b>`:'');
 }
 function thumb(){try{const c=document.createElement('canvas');c.width=192;c.height=Math.round(192*cv.height/cv.width)||108;c.getContext('2d').drawImage(v,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}catch(e){return null}}
-const flags=c=>[c.spot?'שחקן מסומן':'',(c.arrows||[]).length?c.arrows.length+' חיצים':'',c.cf?'הקפאה':'',c.speed!=1?'איטי':''].filter(Boolean).join(' · ');
+const flags=c=>[c.tag==='good'?'✓ טוב':c.tag==='bad'?'✗ לא טוב':'',c.spot?'שחקן מסומן':'',(c.arrows||[]).length?c.arrows.length+' חיצים':'',c.cf?'הקפאה':'',c.speed!=1?'איטי':''].filter(Boolean).join(' · ');
 function optHTML(c,i){
   const L=(c.b-c.a).toFixed(1);
   return `<div class="optp clip" data-i="${i}">
@@ -629,8 +660,81 @@ function optHTML(c,i){
    <p class="note" style="margin:6px 0 10px">${c.spot?'התמונה תיעצר על השחקן לשתי שניות ואז תמשיך.':'עצור על הרגע, לחץ "סמן שחקן" ולחץ עליו בתמונה.'}</p>
    <label class="f">מהירות<select data-f="speed">${[[1,'רגילה'],[.75,'0.75 איטי'],[.5,'0.5 הילוך איטי'],[.25,'0.25 איטי מאוד']].map(([q,l])=>`<option value="${q}" ${+c.speed===q?'selected':''}>${l}</option>`).join('')}</select></label>
    <div class="bar" style="margin-top:0"><button data-a="seta">התחלה = עכשיו</button><button data-a="setb">סוף = עכשיו</button></div>
-  </div></div>${arrHTML(c)}</div>`;
+  </div></div>${aiHTML(c,i)}${arrHTML(c)}</div>`;
 }
+/* ---------- AI analysis ---------- */
+let sampleFn=null,aiMax=0,aiBusy=null;
+S.ai={num:'',name:'',team:'',shirt:'',pos:'',opp:'',focus:''};
+try{const g=JSON.parse(localStorage.getItem('fve:ai')||'null');if(g)Object.assign(S.ai,g)}catch(e){}
+const saveAi=()=>{try{localStorage.setItem('fve:ai',JSON.stringify(S.ai))}catch(e){}};
+const VERD={good:'טוב',bad:'לא טוב',neutral:'ניטרלי',unclear:'לא ברור'},CONF={high:'ביטחון גבוה',medium:'ביטחון בינוני',low:'ביטחון נמוך'};
+function aiHTML(c,i){
+  const busy=aiBusy&&aiBusy.i===i,A=c.ai;
+  return `<div class="arrsec"><h4>תיוג וניתוח AI</h4>
+  <div class="seg"><button data-a="tag" data-v="good" class="good ${c.tag==='good'?'on':''}">✓ טוב</button><button data-a="tag" data-v="bad" class="bad ${c.tag==='bad'?'on':''}">✗ לא טוב</button>${c.tag?'<button data-a="tag" data-v="">נקה תיוג</button>':''}</div>
+  ${sampleFn&&aiMax?`<div class="bar" style="margin-top:0">${busy?'<button data-a="aistop">עצור</button>':`<button data-a="ai" class="pri" ${aiBusy?'disabled':''}>${A?'נתח שוב עם AI':'נתח עם AI'}</button>`}</div>
+   <p class="aistat" id="aistat">${busy?esc(aiBusy.msg):(!S.ai.num&&!S.ai.name?'כדאי למלא בצד את מספר השחקן וצבע החולצה ב"הגדרות ניתוח AI".':'')}</p>`
+   :`<p class="note" style="margin:0">${sampleFn===null?'ניתוח AI זמין כשפותחים את העורך מתוך Claude.':'ניתוח AI לא זמין כאן.'} התיוג הידני עובד בכל מקום.</p>`}
+  ${A?`<div class="aicard">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="vchip ${esc(A.verdict)}">${esc(VERD[A.verdict]||A.verdict)}</span><span class="note" style="margin:0">${esc(A.action||'')} · ${esc(CONF[A.confidence]||'')}${A.identified===false?' · השחקן לא זוהה בוודאות':''}</span></div>
+    <p><b>מה קרה:</b> ${esc(A.what)}</p>${A.why?`<p><b>למה:</b> ${esc(A.why)}</p>`:''}${A.learn?`<p><b>מה ללמוד:</b> ${esc(A.learn)}</p>`:''}
+    <div class="bar" style="margin-top:0">${A.caption?`<button data-a="aicap">השתמש בכיתוב: «${esc(A.caption)}»</button>`:''}${A.verdict==='good'||A.verdict==='bad'?`<button data-a="aiok">אשר: ${esc(VERD[A.verdict])}</button>`:''}</div>
+  </div>`:''}</div>`;
+}
+async function grabFrames(c,n,setMsg,sig){
+  await useSource(srcOf(c));v.pause();const was=v.currentTime,L=c.b-c.a;
+  const ts=[...Array(n)].map((_,k)=>c.a+L*(k+.5)/n);
+  if(c.spot){const st=Math.min(Math.max(c.spot.t,c.a),c.b);let k=0;ts.forEach((t,j)=>{if(Math.abs(t-st)<Math.abs(ts[k]-st))k=j});ts[k]=st}
+  ts.sort((x,y)=>x-y);
+  const W=1024,H=Math.round(W*cv.height/cv.width),out=[];
+  for(let j=0;j<ts.length;j++){
+    if(sig.aborted)break;setMsg('שולף תמונות מהקטע '+(j+1)+'/'+ts.length+'…');
+    await seek(ts[j]);await wait(70);
+    const cc=document.createElement('canvas');cc.width=W;cc.height=H;const x=cc.getContext('2d');
+    const vw=v.videoWidth||W,vh=v.videoHeight||H,sc=Math.min(W/vw,H/vh);x.fillStyle='#000';x.fillRect(0,0,W,H);x.drawImage(v,(W-vw*sc)/2,(H-vh*sc)/2,vw*sc,vh*sc);
+    const spotHere=c.spot&&Math.abs(ts[j]-c.spot.t)<.06;
+    if(spotHere){x.strokeStyle='#ffe600';x.lineWidth=5;x.beginPath();x.arc(c.spot.x*W,c.spot.y*H,(c.spot.r||.05)*W,0,Math.PI*2);x.stroke()}
+    x.fillStyle='rgba(0,0,0,.7)';x.fillRect(0,0,150,40);x.fillStyle='#fff';x.font='bold 22px sans-serif';x.direction='ltr';x.textAlign='left';x.fillText('t = '+(ts[j]-c.a).toFixed(1)+'s',10,28);
+    const blob=await new Promise(res=>cc.toBlob(res,'image/jpeg',.85));if(blob)out.push({t:ts[j]-c.a,blob,spot:spotHere});
+  }
+  await seek(was);return out;
+}
+function aiPrompt(c,frames){
+  const a=S.ai,who=[a.num?'מספר '+a.num:'',a.name,a.team?'בקבוצת '+a.team:'',a.shirt?'חולצה בצבע '+a.shirt:'',a.pos?'עמדה: '+a.pos:''].filter(Boolean).join(', ')||'השחקן המסומן';
+  const sp=frames.findIndex(f=>f.spot);
+  return `אתה אנליסט וידאו מקצועי בכדורגל. לפניך ${frames.length} תמונות מתוך קטע אחד ממשחק${a.opp?' נגד '+a.opp:''}, לפי סדר הזמן. בפינת כל תמונה כתוב הזמן מתחילת הקטע (${frames.map(f=>f.t.toFixed(1)).join(', ')} שניות).
+השחקן לניתוח: ${who}.${sp>=0?` בתמונה מספר ${sp+1} יש עיגול צהוב שמסמן את השחקן הזה.`:''}${c.cap?`\nהערת המנתח לקטע: "${c.cap.replace(/"/g,"'")}".`:''}${a.focus?`\nהמנתח מבקש להתמקד ב: ${a.focus}.`:''}
+המשימה: תאר מה השחקן הזה עושה בקטע, והערך אם הפעולה שלו טובה או לא טובה מבחינה מקצועית (החלטה, ביצוע, מיקום, תזמון).
+כללים: התבסס רק על מה שרואים בתמונות. אלה דגימות ולא וידאו רציף, אז אל תמציא מה שקרה בין התמונות. אם אינך מזהה בוודאות את השחקן, כתוב identified=false והסבר ב-what, ואל תנחש. כתוב בעברית, קצר ומקצועי.
+החזר JSON בלבד, בדיוק במבנה הזה:
+{"identified":true,"confidence":"high|medium|low","action":"שם הפעולה במילה או שתיים","verdict":"good|bad|neutral|unclear","what":"מה קרה, משפט או שניים","why":"למה זה טוב או לא טוב, משפט אחד","learn":"מה ללמוד או לשפר, משפט אחד","caption":"כיתוב לסרטון, עד 6 מילים"}`;
+}
+async function aiAnalyze(c,i,ctl){
+  const setMsg=m=>{if(aiBusy)aiBusy.msg=m;const el=$('#aistat');if(el&&S.sel===i)el.textContent=m};
+  aiBusy={i,msg:'מתכונן…',ctl};clipsUI();
+  try{
+    const frames=await grabFrames(c,Math.max(2,Math.min(aiMax,8)),setMsg,ctl.signal);
+    if(ctl.signal.aborted)throw{code:'cancelled'};
+    setMsg('ה-AI מנתח את הקטע… (בדרך כלל 10–40 שניות)');
+    const r=await sampleFn.json(aiPrompt(c,frames),{images:frames.map(f=>f.blob),signal:ctl.signal,cache:false});
+    const str=(x,n=300)=>typeof x==='string'?x.slice(0,n):'';
+    c.ai={identified:r&&r.identified!==false,confidence:['high','medium','low'].includes(r&&r.confidence)?r.confidence:'low',action:str(r&&r.action,40),
+      verdict:['good','bad','neutral','unclear'].includes(r&&r.verdict)?r.verdict:'unclear',what:str(r&&r.what)||'לא התקבל תיאור.',why:str(r&&r.why),learn:str(r&&r.learn),caption:str(r&&r.caption,60),at:Date.now()};
+    save();return true;
+  }catch(e){
+    const m={cancelled:'הניתוח נעצר.',not_granted:'לא אישרת ל-AI לרוץ כאן.',rate_limited:'יותר מדי בקשות כרגע. נסה שוב בעוד דקה.',invalid_json:'התשובה לא הגיעה במבנה הנכון. נסה שוב.',refused:'ה-AI סירב לנתח את הקטע הזה.',images_unavailable:'אי אפשר לשלוח תמונות מכאן.',image_rejected:'התמונות לא התקבלו.'};
+    toast(m[e&&e.code]||'הניתוח נכשל. נסה שוב.');
+    if(e&&['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','images_unavailable'].includes(e.code)){aiMax=0}
+    return false;
+  }finally{aiBusy=null;clipsUI()}
+}
+async function aiBatch(list){
+  if(!sampleFn||!aiMax)return toast('ניתוח AI זמין כשפותחים את העורך מתוך Claude.');
+  if(aiBusy)return;const ctl=new AbortController();let n=0;
+  for(const c of list){const i=S.clips.indexOf(c);if(i<0)continue;S.sel=i;const ok=await aiAnalyze(c,i,ctl);if(!ok)break;n++;toast('נותחו '+n+' מתוך '+list.length)}
+}
+(async()=>{try{if(window.claude&&window.claude.use){sampleFn=await window.claude.use('sample');if(sampleFn){const lim=await sampleFn.limits().catch(()=>null);aiMax=lim&&lim.images?lim.images.maxCount:0}}}catch(e){sampleFn=null}
+  if(sampleFn===undefined)sampleFn=null;clipsUI();})();
 function arrHTML(c){
   const A=c.arrows||[],sa=A[S.selArr],t=sa||S.atool,anyFz=A.some(a=>a.fz!==false);
   return `<div class="arrsec"><h4>חיצים על התמונה</h4>
@@ -659,8 +763,10 @@ function clipsUI(){
   $('#bulk').classList.toggle('show',nk>0);$('#bn').textContent=nk===1?'קטע אחד נבחר':nk+' קטעים נבחרים';
   $('#bcopy').hidden=!(S.clips[S.sel]&&S.clips[S.sel].cx!=null);
   $('#sortt').hidden=S.clips.length<2;
+  {const g=S.clips.filter(c=>c.tag==='good').length,b2=S.clips.filter(c=>c.tag==='bad').length;$('#tally').innerHTML=g||b2?`<b>${g}</b> טובות · <b>${b2}</b> לא טובות`:'';}
+  $('#bulkai').hidden=false;
   modeUI();
-  $('#strip').innerHTML=S.clips.length?S.clips.map((c,i)=>`<div class="chip clip ${i===S.sel?'on':''} ${c.chk?'picked':''}" data-i="${i}" draggable="true">
+  $('#strip').innerHTML=S.clips.length?S.clips.map((c,i)=>`<div class="chip clip ${i===S.sel?'on':''} ${c.chk?'picked':''} ${c.tag?'tg-'+c.tag:''}" data-i="${i}" draggable="true">
     <input type="checkbox" class="ck" data-a="chk" ${c.chk?'checked':''} aria-label="בחר קטע ${i+1}">
     <button class="cb" data-a="sel"><span class="th" ${c.th?`style="background-image:url(${c.th})"`:''}><b>${i+1}</b></span>
     <span class="cm">${((c.b-c.a)/c.speed).toFixed(1)} שנ׳${flags(c)?' · '+flags(c):''}</span><em>${esc((c.cap||c.name||(SRC.length>1?(srcById(srcOf(c))||{name:''}).name:'ללא כיתוב')).split('\n')[0])}</em></button></div>`).join('')
@@ -688,6 +794,11 @@ $('#clipzone').onclick=e=>{
   if(a==='chk'){c.chk=b.checked;save();clipsUI();return}
   if(a==='sel'){selectClip(i);return}
   if(a==='cf'){c.cf=b.checked;if(c.cfd==null)c.cfd=3}
+  else if(a==='tag'){c.tag=b.dataset.v||null}
+  else if(a==='ai'){if(!aiBusy)aiAnalyze(c,i,new AbortController());return}
+  else if(a==='aistop'){if(aiBusy)aiBusy.ctl.abort();return}
+  else if(a==='aicap'){if(c.ai&&c.ai.caption)c.cap=c.ai.caption}
+  else if(a==='aiok'){if(c.ai&&(c.ai.verdict==='good'||c.ai.verdict==='bad'))c.tag=c.ai.verdict}
   else if(a==='arrmode'){S.arrMode=!S.arrMode;S.spot=S.capMode=false;v.pause();if(S.arrMode&&(v.currentTime<c.a||v.currentTime>c.b))v.currentTime=c.a}
   else if(a==='arrundo'){(c.arrows||[]).pop();S.selArr=-1}
   else if(a==='atype'||a==='acol'){const k=a==='atype'?'type':'color';S.atool[k]=b.dataset.v;const sa=(c.arrows||[])[S.selArr];if(sa)sa[k]=b.dataset.v;saveStyle()}
@@ -775,6 +886,8 @@ document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{
   else if(a==='capend'){ks.forEach(c=>c.c1=null);toast('הכיתוב יישאר עד סוף כל קטע')}
   else if(a==='nocap'){ks.forEach(c=>c.cap='');toast('הכיתוב הוסר')}
   else if(a==='nospot'){ks.forEach(c=>c.spot=null);S.spot=false;toast('סימון השחקן הוסר')}
+  else if(a==='ai'){aiBatch(ks);return}
+  else if(a==='tgood'||a==='tbad'){ks.forEach(c=>c.tag=a==='tgood'?'good':'bad');toast('סומנו '+ks.length+' קטעים')}
   else if(a==='play'){playSeq(ks,false);return}
   else if(a==='export'){playSeq(ks,true);return}
   else if(a==='del'){const before=S.clips.slice(),sel=S.sel;S.clips=S.clips.filter(c=>!c.chk);S.sel=Math.min(S.sel,S.clips.length-1);S.spot=S.capMode=S.arrMode=false;toast('נמחקו '+ks.length+' קטעים',()=>{S.clips=before;S.sel=sel;save();clipsUI()})}
@@ -937,7 +1050,7 @@ const num=(x,d=0)=>Number.isFinite(+x)?+x:d;
 $('#psave').onclick=()=>{
   if(!S.clips.length&&!curFile)return toast('אין עדיין עריכה לשמור');
   let img=null;try{img=localStorage.getItem('fve:introimg')}catch(e){}
-  const d={app:'football-video-editor',ver:1,saved:Date.now(),src:curFile,srcs:SRC.map(x=>({id:x.id,name:x.name,size:x.size})),clips:S.clips,sb:S.sb,intro:S.intro,introImg:img,cst:S.cst,defPos:S.defPos};
+  const d={app:'football-video-editor',ver:1,saved:Date.now(),src:curFile,srcs:SRC.map(x=>({id:x.id,name:x.name,size:x.size})),clips:S.clips,sb:S.sb,intro:S.intro,introImg:img,cst:S.cst,defPos:S.defPos,ai:S.ai};
   const base=curFile?curFile.name.replace(/\.[^.]+$/,''):'פרויקט';
   saveBlob(new Blob([JSON.stringify(d)],{type:'application/json'}),cleanName(base+' - עריכה')+'.json','פרויקט עריכה','application/json','json')
     .then(ok=>{if(ok)$('#pnote').textContent='נשמר גיבוי של '+S.clips.length+' קטעים.'});
@@ -950,6 +1063,8 @@ function sanitizeClip(c){
     src:typeof c.src==='string'?c.src:undefined,c0:num(c.c0),c1:c.c1==null?null:num(c.c1),cx:c.cx==null?null:num(c.cx),cy:c.cy==null?null:num(c.cy),cf:!!c.cf,cfd:num(c.cfd,3),chk:false};
   if(Array.isArray(c.arrows))o.arrows=c.arrows.filter(a=>a&&typeof a==='object').map(a=>({x1:num(a.x1),y1:num(a.y1),x2:num(a.x2),y2:num(a.y2),type:ATYPES[a.type]?a.type:'pass',color:/^#[0-9a-f]{6}$/i.test(a.color)?a.color:'#ffc61a',w:[3,5,8].includes(+a.w)?+a.w:5,curve:Math.max(-1,Math.min(1,num(a.curve))),t0:num(a.t0),t1:a.t1==null?null:num(a.t1),fz:a.fz!==false,anim:a.anim!==false}));
   if(c.afd!=null)o.afd=num(c.afd,3);
+  if(c.tag==='good'||c.tag==='bad')o.tag=c.tag;
+  if(c.ai&&typeof c.ai==='object'){const s2=(x,n=300)=>typeof x==='string'?x.slice(0,n):'';o.ai={identified:c.ai.identified!==false,confidence:['high','medium','low'].includes(c.ai.confidence)?c.ai.confidence:'low',action:s2(c.ai.action,40),verdict:['good','bad','neutral','unclear'].includes(c.ai.verdict)?c.ai.verdict:'unclear',what:s2(c.ai.what),why:s2(c.ai.why),learn:s2(c.ai.learn),caption:s2(c.ai.caption,60),at:num(c.ai.at)}}
   if(st)o.st=st;return o;
 }
 function applyProject(d,quiet){
@@ -959,6 +1074,7 @@ function applyProject(d,quiet){
   if(d.sb&&typeof d.sb==='object')Object.assign(S.sb,{home:String(d.sb.home??S.sb.home),away:String(d.sb.away??S.sb.away),hs:num(d.sb.hs),as:num(d.sb.as),on:!!d.sb.on,kick:d.sb.kick==null?null:num(d.sb.kick),off:num(d.sb.off)});
   if(d.intro&&typeof d.intro==='object')Object.assign(S.intro,d.intro,{title:String(d.intro.title||''),sub:String(d.intro.sub||'')});
   if(d.cst&&typeof d.cst==='object')Object.assign(S.cst,d.cst);
+  if(d.ai&&typeof d.ai==='object'){['num','name','team','shirt','pos','opp','focus'].forEach(k=>{S.ai[k]=String(d.ai[k]||'').slice(0,120);const el=$('#ai-'+k);if(el)el.value=S.ai[k]});saveAi()}
   if(d.defPos&&typeof d.defPos==='object')S.defPos={x:d.defPos.x==null?null:num(d.defPos.x),y:d.defPos.y==null?null:num(d.defPos.y)};
   if(isImg(d.introImg)){try{localStorage.setItem('fve:introimg',d.introImg)}catch(e){}const im=new Image();im.onload=()=>{introImg=im;formUI()};im.src=d.introImg}
   S.sel=-1;S.spot=S.capMode=S.arrMode=S.cardPrev=false;saveStyle();save();ui();
@@ -1005,6 +1121,8 @@ if('launchQueue' in window&&window.launchQueue)window.launchQueue.setConsumer(as
   if(!p||!p.files||!p.files.length)return;
   try{const fs=await Promise.all(p.files.map(h=>h.getFile()));openFiles(fs,false)}catch(e){toast('לא הצלחתי לפתוח את הקובץ')}
 });
+
+['num','name','team','shirt','pos','opp','focus'].forEach(k=>{const el=$('#ai-'+k);el.value=S.ai[k]||'';el.oninput=()=>{S.ai[k]=el.value.trim();saveAi()}});
 
 function ui(){clipsUI();formUI()}
 ui();
