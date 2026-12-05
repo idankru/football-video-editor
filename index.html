@@ -993,7 +993,7 @@ addEventListener('keydown',e=>{
 /* ---------- install as an app ---------- */
 let instEv=null;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: window-controls-overlay)').matches||navigator.standalone;
-if(!inFrame&&location.protocol==='https:'&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if(!inFrame&&location.protocol==='https:'&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{setInterval(()=>reg.update().catch(()=>{}),30*60*1000)}).catch(()=>{});let hadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtl)toast('יש גרסה חדשה של העורך. היא תיכנס בפתיחה הבאה, או בלחיצה על F5 אחרי שמירת העבודה.');hadCtl=true})}
 if(!inFrame&&!standalone()&&location.protocol==='https:')$('#inst').hidden=false;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(!inFrame&&!standalone())$('#inst').hidden=false});
 addEventListener('appinstalled',()=>{$('#inst').hidden=true;instEv=null;toast('התוכנה הותקנה. אפשר לפתוח אותה מתפריט התחל או משולחן העבודה.')});

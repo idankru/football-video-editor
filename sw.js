@@ -1,7 +1,7 @@
 // Offline support for the football video editor.
-// The app shell is served from cache and refreshed in the background,
-// so the installed app opens without internet and picks up updates on the next launch.
-const CACHE = 'fve-v1';
+// Opening the app always tries the network first, so a new version is used right away;
+// without internet it falls back to the cached copy.
+const CACHE = 'fve-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/favicon-32.png'];
 
@@ -22,11 +22,24 @@ self.addEventListener('fetch', e => {
   const sameOrigin = url.origin === self.location.origin;
   const fonts = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if (!sameOrigin && !fonts) return;   // blob: video URLs and anything else go straight to the network
+  if (req.mode === 'navigate') {
+    e.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 5000);
+        const res = await fetch(req, { cache: 'no-cache', signal: ctrl.signal }); clearTimeout(t);
+        if (res && res.ok) { cache.put('./index.html', res.clone()); return res; }
+        throw new Error('bad response');
+      } catch (err) {
+        return (await cache.match('./index.html')) || Response.error();
+      }
+    })());
+    return;
+  }
   e.respondWith(caches.open(CACHE).then(async cache => {
-    const key = req.mode === 'navigate' ? './index.html' : req;
-    const hit = await cache.match(key);
+    const hit = await cache.match(req);
     const fresh = fetch(req).then(res => {
-      if (res && (res.ok || res.type === 'opaque')) cache.put(key, res.clone());
+      if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
       return res;
     }).catch(() => hit);
     return hit || fresh;
