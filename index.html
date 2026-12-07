@@ -11,305 +11,383 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a match-analyst's edit bay — quick, tactile, no fuss
-   IDEA: the touchline video desk: a black monitor, a scrubbing strip, a clip sheet
-   PICTURE: the live monitor itself (canvas preview with spotlight + scoreboard)
-   COLOUR and TYPE: pitch green ground, chalk white, spotlight yellow accent; Rubik
-   LAYOUT: monitor + transport + timeline first; clip sheet and export beside (stacked on phone) */
-:root{color-scheme:light dark;--bg:light-dark(#eef2ec,#0a1410);--panel:light-dark(#fff,#12211a);--ink:light-dark(#0f1d16,#e8efe9);--mute:light-dark(#5a6a61,#91a498);--line:light-dark(#d5ded7,#22372b);--pitch:#0f4a2e;--acc:#ffc61a;--rec:#e5484d}
+/* VOICE: a broadcast edit suite — calm, dense, tool-first
+   IDEA: the OB-van edit desk: monitor in the middle, inspector beside it, timeline under it
+   PICTURE: the live monitor fills the centre; the clip timeline runs beneath it
+   COLOUR and TYPE: graphite tinted pitch-green, chalk text, spotlight-yellow accent; Rubik
+   LAYOUT: one screen with no page scroll on desktop: top bar / monitor + inspector / timeline */
+:root{color-scheme:light dark;--bg:light-dark(#e8ece9,#0c100e);--panel:light-dark(#ffffff,#141a17);--panel2:light-dark(#f3f5f3,#1a221e);--ink:light-dark(#111a15,#e6ede8);--mute:light-dark(#5b6a62,#8e9e95);--line:light-dark(#d5dcd7,#25302b);--pitch:#1d7a46;--acc:#ffc61a;--rec:#e5484d;--mon:#050706}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,"Segoe UI",Arial,sans-serif;overflow-x:clip}
-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px max(3vw,14px);background:var(--pitch);color:#f4f8f2}
-header h1{font-size:22px;margin:0;font-weight:800;line-height:1.1}
-header small{color:#b9d3c3;font-size:14px}
-header .sp{flex:1}
-#fname{font-size:13px;color:#cfe3d6;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.app{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:16px;padding:16px max(3vw,14px) 40px;max-width:1500px;margin:auto}
-@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
-.screen{background:#000;border-radius:14px;overflow:hidden;display:grid;place-items:center;min-height:240px;position:relative}
-canvas#cv{display:block;max-width:100%;max-height:62vh;width:auto;height:auto;cursor:pointer}
-body.spot canvas#cv{cursor:crosshair;touch-action:none;outline:3px solid var(--acc);outline-offset:-3px}
-.empty-stage{position:absolute;inset:0;display:grid;place-items:center;background:
- radial-gradient(circle at 50% 50%,transparent 58px,rgba(255,255,255,.35) 59px,rgba(255,255,255,.35) 61px,transparent 62px),
- linear-gradient(90deg,transparent calc(50% - 1px),rgba(255,255,255,.35) 0 calc(50% + 1px),transparent 0),
- repeating-linear-gradient(90deg,#14603b 0 10%,#11552f 0 20%);aspect-ratio:16/9;position:relative;width:100%}
-.empty-stage label{background:var(--acc);color:#1a1400;font-weight:700;padding:14px 22px;border-radius:999px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:17px}
-body.has .empty-stage{display:none}
-body:not(.has) canvas#cv{display:none}
-.hint{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.7);color:#fff;font-size:14px;padding:6px 12px;border-radius:8px;display:none}
-body.spot .hint{display:block}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
-button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
-button:hover{border-color:var(--mute)}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Rubik,"Segoe UI",Arial,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh;overflow:hidden}
+button,.btn{font:inherit;font-size:14px;min-height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+button:hover,.btn:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button.pri{background:var(--acc);border-color:var(--acc);color:#1a1400;font-weight:700}
 button.rec{background:var(--rec);border-color:var(--rec);color:#fff;font-weight:700}
-button.on{background:var(--ink);color:var(--bg)}
+button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 button:disabled{opacity:.45;cursor:default}
-.tc{font-variant-numeric:tabular-nums;font-weight:500;color:var(--mute);margin-inline-start:auto;direction:ltr}
-.tlw{position:relative;margin-top:12px;direction:ltr;height:44px}
-#tl{position:absolute;inset:0;width:100%;margin:0;height:44px;background:transparent;accent-color:var(--ink)}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
-.panel h2{font-size:18px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
-.panel h2 .n{background:var(--ink);color:var(--bg);font-size:13px;border-radius:999px;padding:1px 9px}
-details.panel summary{font-weight:700;font-size:18px;cursor:pointer;min-height:32px}
-details.panel[open] summary{margin-bottom:10px}
-label.f{display:grid;gap:4px;font-size:14px;color:var(--mute);margin-bottom:10px}
-textarea{font:inherit;font-size:16px;min-height:64px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;resize:vertical;line-height:1.4}
-input[type=color]{width:100%;height:44px;padding:3px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+textarea{font:inherit;font-size:15px;min-height:60px;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;resize:vertical;line-height:1.4}
+input[type=color]{width:100%;height:40px;padding:3px;border-radius:9px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
 input[type=range]{width:100%;accent-color:var(--pitch)}
-input[type=text],input[type=number],select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
-.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}
-.chk input{width:22px;height:22px;accent-color:var(--pitch)}
-.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
-.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.score{display:flex;align-items:center;gap:6px;justify-content:space-between}
-.score b{font-size:26px;min-width:1.5em;text-align:center;font-variant-numeric:tabular-nums}
-.score button{min-width:44px;padding:0}
-.ck{width:24px;height:24px;accent-color:var(--pitch);margin:0 4px;flex:none;cursor:pointer}
-.bulk{display:none;border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--panel));border-radius:12px;padding:10px;margin-bottom:10px}
-.bulk.show{display:block}.bulk .bh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.bulk .bh b{flex:1;font-size:16px}
-.bulk .bar{margin-top:6px}
-.selrow{display:flex;gap:8px;margin-bottom:10px}
-#clips{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.clip{border:1px solid var(--line);border-radius:12px;padding:6px;background:var(--bg)}
-.clip.on{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 40%,transparent)}
-.r1{display:flex;align-items:center;gap:6px}
-.r1 .t{flex:1;font-size:14px;direction:ltr;text-align:right;font-variant-numeric:tabular-nums;cursor:pointer;padding:6px 4px}
-.r1 .t em{display:block;font-style:normal;color:var(--mute);font-size:13px;direction:rtl;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.r1 button{min-width:40px;min-height:40px;padding:0;font-size:14px}
-.num{background:var(--pitch)!important;color:#fff!important;border:0!important;font-weight:700}
-.det{padding:10px 4px 4px;display:grid;gap:2px}
-.empty{color:var(--mute);font-size:15px;padding:10px 4px}
-.srcbar{display:none;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:4px}.srcbar.show{display:flex}.srcbar span{align-self:center;color:var(--mute);font-size:14px;flex:none}
-.srcbar button{flex:none;max-width:220px;overflow:hidden;text-overflow:ellipsis;min-height:38px;font-size:14px}
-.track{position:relative;height:30px;direction:ltr;margin-top:4px;background:color-mix(in srgb,var(--line) 55%,transparent);border-radius:8px}
-.track i{position:absolute;top:2px;height:26px;min-width:14px;background:color-mix(in srgb,var(--acc) 40%,transparent);border-inline:2px solid var(--acc);border-radius:5px;cursor:pointer;font:700 12px/26px Rubik,sans-serif;font-style:normal;color:var(--ink);text-align:center;overflow:hidden}
+input[type=text],input[type=number],select{font:inherit;font-size:15px;min-height:40px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+label.f{display:grid;gap:3px;font-size:13px;color:var(--mute);margin-bottom:9px}
+.chk{display:flex;align-items:center;gap:9px;min-height:38px;font-size:14px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--pitch)}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:9px}.logo svg{width:30px;height:30px;flex:none}
+.top h1{font-size:17px;margin:0;font-weight:800;white-space:nowrap}
+.top .sp{flex:1}
+#fname{font-size:13px;color:var(--mute);max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#inst{background:transparent;border-color:var(--acc);color:var(--ink)}
+
+/* workspace */
+#clipzone{display:grid;grid-template-columns:minmax(0,1fr) 410px;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.stage{grid-column:1;grid-row:1;display:flex;flex-direction:column;min-height:0;padding:12px 14px 0}
+.screen{flex:1;min-height:200px;background:var(--mon);border-radius:12px;display:grid;place-items:center;position:relative;overflow:hidden}
+canvas#cv{display:block;cursor:pointer}
+body.spot canvas#cv{cursor:crosshair;touch-action:none;outline:3px solid var(--acc);outline-offset:-3px}
+.empty-stage{position:absolute;inset:0;display:grid;place-items:center;background:
+ radial-gradient(circle at 50% 50%,transparent 58px,rgba(255,255,255,.3) 59px,rgba(255,255,255,.3) 61px,transparent 62px),
+ linear-gradient(90deg,transparent calc(50% - 1px),rgba(255,255,255,.3) 0 calc(50% + 1px),transparent 0),
+ repeating-linear-gradient(90deg,#14603b 0 10%,#11552f 0 20%)}
+.empty-stage label{background:var(--acc);color:#1a1400;font-weight:700;padding:14px 24px;border-radius:999px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:17px}
+body.has .empty-stage{display:none}
+body:not(.has) canvas#cv{display:none}
+.hint{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.75);color:#fff;font-size:14px;padding:6px 12px;border-radius:8px;display:none}
+body.spot .hint{display:block}
+.transport{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 0}
+.transport .grp{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.transport .sep{width:1px;height:26px;background:var(--line);margin:0 4px}
+#play{min-width:84px}
+.tc{font-variant-numeric:tabular-nums;font-weight:500;color:var(--mute);direction:ltr;margin-inline-start:auto;padding:0 6px}
+body.running .norun{opacity:.4;pointer-events:none}
+
+/* timeline */
+.timeline{grid-column:1;grid-row:2;padding:0 14px 10px;background:var(--panel2);border-top:1px solid var(--line)}
+.srcbar{display:none;gap:6px;overflow-x:auto;padding-top:8px}.srcbar.show{display:flex}.srcbar span{align-self:center;color:var(--mute);font-size:13px;flex:none}
+.srcbar button{flex:none;max-width:200px;overflow:hidden;text-overflow:ellipsis;min-height:32px;font-size:13px}
+.tlw{position:relative;direction:ltr;height:30px;margin-top:6px}
+#tl{position:absolute;inset:0;width:100%;margin:0;height:30px;background:transparent;accent-color:var(--acc)}
+.track{position:relative;height:24px;direction:ltr;background:color-mix(in srgb,var(--line) 70%,transparent);border-radius:6px}
+.track i{position:absolute;top:2px;height:20px;min-width:12px;background:color-mix(in srgb,var(--acc) 40%,transparent);border-inline:2px solid var(--acc);border-radius:4px;cursor:pointer;font:700 11px/20px Rubik,sans-serif;font-style:normal;color:var(--ink);text-align:center;overflow:hidden}
 .track i.on{background:var(--acc);color:#1a1400}.track i.picked{outline:2px dashed var(--ink);outline-offset:1px}
-.track b{position:absolute;top:-4px;width:3px;height:38px;background:#3fa7ff;border-radius:2px;pointer-events:none}.track b.o{background:var(--rec)}
-.striphead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}
-.striphead h2{font-size:18px;margin:0;display:flex;gap:8px;align-items:center}
-.striphead h2 .n{background:var(--ink);color:var(--bg);font-size:13px;border-radius:999px;padding:1px 9px}
-.striphead .note{flex:1;margin:0}
-.strip{display:flex;gap:10px;overflow-x:auto;padding:8px 2px 12px;scroll-snap-type:x proximity}
-.chip{flex:none;width:156px;position:relative;border:2px solid var(--line);border-radius:12px;background:var(--panel);scroll-snap-align:start;overflow:hidden}
-.chip.on{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 40%,transparent)}
+.track b{position:absolute;top:-4px;width:3px;height:32px;background:#3fa7ff;border-radius:2px;pointer-events:none}.track b.o{background:var(--rec)}
+.striphead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0 2px}
+.striphead h2{font-size:15px;margin:0;display:flex;gap:7px;align-items:center}
+.striphead h2 .n{background:var(--ink);color:var(--bg);font-size:12px;border-radius:999px;padding:0 8px}
+.striphead .note{flex:1;margin:0;font-size:12px}
+.striphead button,.striphead .btn{min-height:32px;font-size:13px;padding:0 10px}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 4px;scroll-snap-type:x proximity}
+.chip{flex:none;width:136px;position:relative;border:2px solid var(--line);border-radius:10px;background:var(--panel);scroll-snap-align:start;overflow:hidden}
+.chip.on{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 45%,transparent)}
 .chip.picked{border-style:dashed;border-color:var(--ink)}.chip.drag{opacity:.4}.chip.over{outline:3px solid #3fa7ff}
-.chip>.ck{position:absolute;top:6px;right:6px;z-index:2;margin:0}
+.chip>.ck{position:absolute;top:5px;right:5px;z-index:2;margin:0;width:20px;height:20px;accent-color:var(--pitch)}
 .chip .cb{all:unset;display:block;width:100%;cursor:pointer;box-sizing:border-box}
 .chip .cb:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
 .chip .th{display:block;aspect-ratio:16/9;background:#14603b center/cover no-repeat;position:relative}
-.chip .th b{position:absolute;bottom:6px;left:6px;background:var(--pitch);color:#fff;font-size:13px;border-radius:6px;padding:1px 7px}
-.chip .cm{display:block;padding:6px 8px 0;font-size:13px;font-variant-numeric:tabular-nums}
-.chip em{display:block;padding:0 8px 8px;font-style:normal;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.emptystrip{color:var(--mute);font-size:15px;padding:14px;border:2px dashed var(--line);border-radius:12px;width:100%}
-.optp{background:var(--panel);border:2px solid var(--acc);border-radius:14px;padding:14px;margin-top:4px}
-.opth{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}.opth h3{margin:0;font-size:18px;flex:1 1 180px}
-.optg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 22px}@media(max-width:700px){.optg{grid-template-columns:minmax(0,1fr)}}
-.optg h4{margin:4px 0 8px;font-size:15px}
-.arrsec{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
-.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.seg button{min-height:40px;font-size:14px}
-.sw{width:36px;min-width:36px;min-height:36px!important;height:36px;border-radius:50%!important;padding:0!important;border:2px solid rgba(0,0,0,.25)!important}
+.chip .th b{position:absolute;bottom:5px;left:5px;background:var(--pitch);color:#fff;font-size:12px;border-radius:5px;padding:0 6px}
+.chip .cm{display:block;padding:4px 7px 0;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip em{display:block;padding:0 7px 6px;font-style:normal;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.emptystrip{color:var(--mute);font-size:14px;padding:12px;border:2px dashed var(--line);border-radius:10px;width:100%}
+
+/* inspector */
+.side{grid-column:2;grid-row:1 / span 2;display:grid;grid-template-columns:72px minmax(0,1fr);background:var(--panel);border-inline-start:1px solid var(--line);min-height:0}
+.rail{display:flex;flex-direction:column;gap:2px;padding:8px 6px;background:var(--panel2);border-inline-end:1px solid var(--line);overflow-y:auto}
+.rail button{flex-direction:column;gap:3px;min-height:58px;padding:6px 2px;font-size:11.5px;border:0;background:transparent;color:var(--mute);border-radius:10px;position:relative;white-space:normal;line-height:1.15}
+.rail button svg{width:22px;height:22px;flex:none}
+.rail button.on{background:color-mix(in srgb,var(--acc) 24%,transparent);color:var(--ink);font-weight:700}
+.rail .badge{position:absolute;top:4px;left:7px;background:var(--rec);color:#fff;font-size:11px;font-weight:700;border-radius:9px;padding:0 5px;line-height:17px}
+.panes{overflow-y:auto;padding:14px 16px 28px;min-height:0}
+.pane h2{font-size:18px;margin:0 0 2px}
+.pane .lead{color:var(--mute);font-size:13px;margin:0 0 12px}
+.pane section+section{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+.pane h3{font-size:15px;margin:0 0 8px}
+.optempty{color:var(--mute);border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;font-size:14px}
+
+/* clip options (rendered by script) */
+.optp{background:transparent;border:0;padding:0}
+.ctabs{display:flex;gap:4px;margin:0 0 12px;background:var(--panel2);padding:4px;border-radius:10px}
+.ctabs button{flex:1;min-height:34px;font-size:13px;border:0;background:transparent;padding:0 6px;color:var(--mute)}
+.ctabs button.on{background:var(--panel);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.ctabs button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+.fx{margin-top:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.fxh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.fxh b{font-size:13px}.fxh .note{margin:0;font-size:12px}.fxh .sp{flex:1}
+.fxh button{min-height:28px;font-size:12px;padding:0 9px}
+.fxl{position:relative;margin-top:4px;direction:ltr}
+.lane{display:flex;flex-direction:row-reverse;align-items:center;gap:8px;height:22px;margin:3px 0}
+.ln{width:66px;flex:none;font-size:12px;direction:rtl;color:var(--ink);display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}
+.ln::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.lt{position:relative;flex:1;height:100%;background:color-mix(in srgb,var(--line) 55%,transparent);border-radius:5px;cursor:pointer}
+.fb{position:absolute;top:2px;bottom:2px;background:color-mix(in srgb,var(--c) 70%,transparent);border:1px solid var(--c);border-radius:5px;cursor:grab;min-width:6px;touch-action:none}
+.fb.thin{background:transparent;border-style:dashed}.fb:active{cursor:grabbing}
+.fb .h{position:absolute;top:-3px;bottom:-3px;width:12px;cursor:ew-resize}.fb .h.l{left:-6px}.fb .h.r{right:-6px}
+.fb .h::after{content:"";position:absolute;top:5px;bottom:5px;left:4px;width:4px;border-radius:2px;background:rgba(0,0,0,.5)}
+.dz{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;background:#fff;border:2px solid #111;transform:rotate(45deg);pointer-events:none}
+.fph{position:absolute;top:0;bottom:0;width:2px;background:var(--rec);pointer-events:none;left:0}
+.opth{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}.opth h3{margin:0;font-size:16px;flex:1 1 100%}
+.opth button{min-height:36px;font-size:13px;padding:0 10px}
+.optg{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.optg h4,.arrsec h4{margin:10px 0 8px;font-size:14px}
+.optg>div+div{border-top:1px solid var(--line);margin-top:8px;padding-top:4px}
+.arrsec{border-top:1px solid var(--line);margin-top:12px;padding-top:6px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.seg button{min-height:36px;font-size:13px}
+.sw{width:34px;min-width:34px;min-height:34px!important;height:34px;border-radius:50%!important;padding:0!important;border:2px solid rgba(0,0,0,.25)!important}
 .sw.on{outline:3px solid var(--ink);outline-offset:2px}
-.alist{display:grid;gap:6px;margin:8px 0}.arow{display:flex;gap:6px}.arow>button:first-child{flex:1;justify-content:flex-start}.arow.on>button:first-child{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--panel))}
+.alist{display:grid;gap:6px;margin:8px 0}.arow{display:flex;gap:6px}.arow>button:first-child{flex:1;justify-content:flex-start;overflow:hidden;text-overflow:ellipsis}
+.arow.on>button:first-child{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--panel))}
+
+/* multi-select */
+.selrow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.bulk{display:none}.bulk.show{display:block}.bulk .bh{margin-bottom:8px}.bulk .bh b{font-size:15px}
+
+/* scoreboard */
+.score{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.score b{font-size:24px;min-width:1.5em;text-align:center;font-variant-numeric:tabular-nums}
+.score button{min-width:40px;padding:0}
+
+/* export */
 .prog{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin:10px 0;display:none}
 .prog i{display:block;height:100%;width:0;background:var(--rec);transition:width .2s}
 body.running .prog{display:block}
 #stop{display:none}body.running #stop{display:inline-flex}
-body.running .norun{opacity:.4;pointer-events:none}
 #result{display:none;margin-top:10px}#result.show{display:block}
-#result video{width:100%;border-radius:10px;background:#000;max-height:260px}
-.note{font-size:13px;color:var(--mute);margin:6px 0 0}
-#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;display:none;gap:12px;align-items:center;z-index:9;max-width:92vw}
-#toast.show{display:flex}#toast button{min-height:34px;background:transparent;color:var(--acc);border-color:var(--acc)}
-.kbd{font-size:13px;color:var(--mute);margin-top:8px}
-@media(max-width:600px){.striphead .note,.kbd{display:none}header h1{font-size:19px}header small{display:none}.bar button{flex:1 1 auto;padding:0 10px}.tc{width:100%;text-align:center}}
+#result video{width:100%;border-radius:10px;background:#000;max-height:220px}
+.kbd{font-size:13px;color:var(--mute);line-height:1.9}
+.kbd kbd{font:600 12px Rubik,sans-serif;background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px}
+
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;display:none;gap:12px;align-items:center;z-index:9;max-width:92vw}
+#toast.show{display:flex}#toast button{min-height:32px;background:transparent;color:var(--acc);border-color:var(--acc)}
+
+/* narrow screens: stack and scroll the page */
+@media(max-width:1000px){
+  body{height:auto;min-height:100dvh;overflow:auto}
+  #clipzone{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+  .stage,.timeline,.side{grid-column:1;grid-row:auto}
+  .screen{flex:none;aspect-ratio:16/9;min-height:0}
+  .side{grid-template-columns:minmax(0,1fr);border-inline-start:0;border-top:1px solid var(--line)}
+  .rail{flex-direction:row;overflow-x:auto;border-inline-end:0;border-bottom:1px solid var(--line)}
+  .rail button{min-width:70px;flex:none}
+  .panes{overflow:visible}
+  .top h1{font-size:15px}#fname{display:none}
+}
+@media(max-width:600px){.striphead .note{display:none}.tc{width:100%;text-align:center;margin:0}.transport .sep{display:none}}
 @media(prefers-reduced-motion:reduce){.prog i{transition:none}}
 </style>
 </head>
 <body>
-<header>
-  <h1>עורך קטעי כדורגל</h1><small>חותכים, מסמנים שחקן, מייצאים</small>
-  <span class="sp"></span><span id="fname"></span>
-  <button id="inst" hidden style="background:var(--acc);color:#1a1400;border-color:var(--acc);font-weight:700">התקן כתוכנה במחשב</button>
-  <label class="btn" style="background:transparent;color:#fff;border-color:#5f8f74">בחר סרטונים<input id="file2" type="file" accept="video/*" multiple hidden></label>
+<header class="top">
+  <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0f4a2e"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.6"/><path d="M16 3v26" stroke="rgba(255,255,255,.35)" stroke-width="1.6"/><path d="M13 11.5v9l7.5-4.5z" fill="#ffc61a"/></svg><h1>עורך קטעי כדורגל</h1></div>
+  <span id="fname"></span><span class="sp"></span>
+  <button id="inst" hidden>התקן כתוכנה</button>
+  <label class="btn">בחר סרטונים<input id="file2" type="file" accept="video/*" multiple hidden></label>
+  <button id="goexp" class="rec">ייצוא</button>
 </header>
 
-<div class="app">
-<main>
-  <div class="screen">
-    <div class="empty-stage"><label>בחר סרטון משחק או כמה קטעים<input id="file" type="file" accept="video/*" multiple hidden></label></div>
-    <canvas id="cv" width="1280" height="720"></canvas>
-    <div class="hint">לחץ על השחקן לסימון · גרור כדי לצייר חץ</div>
-  </div>
+<div id="clipzone">
+  <main class="stage">
+    <div class="screen">
+      <div class="empty-stage"><label>בחר סרטון משחק או כמה קטעים<input id="file" type="file" accept="video/*" multiple hidden></label></div>
+      <canvas id="cv" width="1280" height="720"></canvas>
+      <div class="hint">לחץ על השחקן לסימון · גרור כדי לצייר חץ</div>
+    </div>
+    <div class="transport norun">
+      <div class="grp">
+        <button id="play" class="pri">נגן</button>
+        <button id="b5" title="אחורה 5 שניות">‎−5</button>
+        <button id="pf" title="פריים אחורה">‹ פריים</button>
+        <button id="nf" title="פריים קדימה">פריים ›</button>
+        <button id="f5" title="קדימה 5 שניות">‎+5</button>
+      </div>
+      <span class="sep"></span>
+      <div class="grp">
+        <button id="mi" title="I">סמן התחלה</button>
+        <button id="mo" title="O">סמן סוף</button>
+        <button id="add" class="pri">הוסף קטע</button>
+        <button id="quick" title="Q · 6 שניות לפני ו-4 אחרי הרגע">קטע מהיר</button>
+      </div>
+      <span class="tc" id="tc">0:00.0 / 0:00.0</span>
+    </div>
+  </main>
 
-  <div class="bar norun">
-    <button id="play" class="pri" style="min-width:90px">נגן</button>
-    <button id="b5" title="אחורה 5 שניות">‎−5 ש׳</button>
-    <button id="pf" title="פריים אחורה">פריים −</button>
-    <button id="nf" title="פריים קדימה">פריים +</button>
-    <button id="f5" title="קדימה 5 שניות">‎+5 ש׳</button>
-    <span class="tc" id="tc">0:00.0 / 0:00.0</span>
-  </div>
-  <div id="srcbar" class="srcbar"></div>
-  <div class="tlw"><input id="tl" type="range" min="0" max="1" step="0.04" value="0" aria-label="ציר זמן"></div>
-  <div id="marks" class="track" aria-label="הקטעים על ציר הזמן"></div>
-  <div class="bar norun">
-    <button id="mi">סמן התחלה</button>
-    <button id="mo">סמן סוף</button>
-    <button id="add" class="pri">הוסף קטע</button>
-    <button id="quick" title="6 שניות לפני ו-4 אחרי הרגע הנוכחי">קטע מהיר סביב הרגע</button>
-  </div>
-  <div id="clipzone">
-    <div class="striphead"><h2>קטעים <span class="n" id="cnt">0</span></h2><span class="note">לחץ על קטע כדי לפתוח את האפשרויות שלו · גרור כדי לשנות סדר</span><button id="sortt">סדר לפי זמן במשחק</button><label class="btn">+ הוסף סרטונים<input id="fileadd" type="file" accept="video/*" multiple hidden></label></div>
+  <section class="timeline">
+    <div id="srcbar" class="srcbar"></div>
+    <div class="tlw"><input id="tl" type="range" min="0" max="1" step="0.04" value="0" aria-label="ציר זמן"></div>
+    <div id="marks" class="track" aria-label="הקטעים על ציר הזמן"></div>
+    <div id="fx" class="fx" hidden></div>
+    <div class="striphead"><h2>קטעים <span class="n" id="cnt">0</span></h2><span class="note">לחץ על קטע לאפשרויות · גרור לשינוי סדר</span><button id="sortt">סדר לפי זמן</button><label class="btn">+ הוסף סרטונים<input id="fileadd" type="file" accept="video/*" multiple hidden></label></div>
     <div id="strip" class="strip"></div>
-    <div id="opt"></div>
-  </div>
-  <p class="kbd">מקלדת: רווח = נגן/עצור · חצים = פריים · Shift+חצים = 5 שניות · I / O = התחלה/סוף · Q = קטע מהיר</p>
-</main>
-
-<aside>
-  <section class="panel">
-    <h2>בחירה מרובה</h2>
-    <p class="note" id="bhint" style="margin:0 0 10px">סמן כמה קטעים ברצועה (התיבה בפינת כל קטע) כדי לערוך אותם יחד.</p>
-    <div class="selrow" id="selrow"><button data-b="all">בחר הכל</button><button data-b="none">נקה בחירה</button></div>
-    <div class="bulk" id="bulk">
-      <div class="bh"><b id="bn">0 קטעים נבחרים</b></div>
-      <label class="f">כיתוב לכל הנבחרים (Enter = שורה חדשה)<textarea id="bcap" rows="2" placeholder="ריק = בלי שינוי"></textarea></label>
-      <div class="g3" style="margin-top:0">
-        <label class="f">מהירות<select id="bspd"><option value="">בלי שינוי</option><option value="1">רגילה</option><option value="0.75">0.75</option><option value="0.5">0.5</option><option value="0.25">0.25</option></select></label>
-        <label class="f">שם שחקן<input type="text" id="bname" placeholder="בלי שינוי"></label>
-        <label class="f">הקפאה בכיתוב<select id="bcf"><option value="">בלי שינוי</option><option value="3">כן, 3 שנ׳</option><option value="2">כן, 2 שנ׳</option><option value="5">כן, 5 שנ׳</option><option value="0">בלי הקפאה</option></select></label>
-      </div>
-      <div class="g3" style="margin-top:0">
-        <label class="f">כיתוב מופיע אחרי<input type="number" inputmode="decimal" id="bc0" min="0" step="0.1" placeholder="בלי שינוי"></label>
-        <label class="f">כיתוב נעלם אחרי<input type="number" inputmode="decimal" id="bc1" min="0" step="0.1" placeholder="בלי שינוי"></label>
-        <label class="f">אורך הקטעים<select id="bext"><option value="">בלי שינוי</option><option value="1">+1 שנ׳ בכל צד</option><option value="2">+2 שנ׳ בכל צד</option><option value="-1">−1 שנ׳ בכל צד</option></select></label>
-      </div>
-      <button class="pri" data-b="apply" style="width:100%">החל על הנבחרים</button>
-      <div class="bar">
-        <button data-b="copypos" id="bcopy">העתק מיקום כיתוב מהקטע הפתוח</button>
-        <button data-b="capend">כיתוב עד סוף הקטע</button>
-        <button data-b="nocap">הסר כיתוב</button>
-        <button data-b="nospot">הסר סימון שחקן</button>
-      </div>
-      <div class="bar">
-        <button data-b="play">נגן נבחרים</button>
-        <button data-b="export" class="rec">ייצא נבחרים</button>
-        <button data-b="del">מחק נבחרים</button>
-      </div>
-    </div>
   </section>
 
-  <details class="panel" open>
-    <summary>סגנון כיתוב</summary>
-    <p class="note" id="stwho" style="margin:0 0 8px"></p>
-    <label class="chk" id="stownw"><input type="checkbox" id="stown"> סגנון נפרד רק לקטע <span id="stnum"></span></label>
-    <label class="f">גודל גופן: <span id="stsv"></span><input type="range" id="st-size" min="0.5" max="2.5" step="0.05"></label>
-    <div class="g3" style="margin-top:0">
-      <label class="f">צבע טקסט<input type="color" id="st-color"></label>
-      <label class="f">יישור<select id="st-align"><option value="right">ימין</option><option value="center">מרכז</option><option value="left">שמאל</option></select></label>
-      <label class="f">משקל<select id="st-bold"><option value="1">מודגש</option><option value="0">רגיל</option></select></label>
-    </div>
-    <div class="g2">
-      <label class="chk"><input type="checkbox" id="st-bgOn"> רקע לטקסט</label>
-      <label class="chk"><input type="checkbox" id="st-bar"> פס צבעוני בצד</label>
-    </div>
-    <div class="g3" style="margin-top:0">
-      <label class="f">צבע רקע<input type="color" id="st-bg"></label>
-      <label class="f">שקיפות רקע<input type="range" id="st-bgA" min="0.2" max="1" step="0.05"></label>
-      <label class="f">צבע הפס<input type="color" id="st-barColor"></label>
-    </div>
-    <div class="bar" style="margin-top:0"><button id="defpos">מיקום הקטע הפתוח לכל הקטעים</button><button id="defdown">כולם למטה (ברירת מחדל)</button></div>
-    <p class="note">הסגנון נשמר וחל גם על סרטונים הבאים. קטע שמיקמת בו כיתוב ידנית שומר על המיקום שלו.</p>
-  </details>
+  <aside class="side">
+    <nav class="rail" aria-label="לוחות">
+      <button data-tab="clip" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>קטע</button>
+      <button data-tab="multi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="13" height="13" rx="2"/><path d="M8 21h11a2 2 0 0 0 2-2V8"/><path d="m7 9.5 2 2 4-4"/></svg>בחירה<span class="badge" id="mbadge" hidden></span></button>
+      <button data-tab="style"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></svg>כיתוב</button>
+      <button data-tab="score"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M12 6v12M6 11h2M16 11h2M6 14h2M16 14h2"/></svg>לוח תוצאות</button>
+      <button data-tab="intro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>פתיחה</button>
+      <button data-tab="export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>ייצוא</button>
+      <button data-tab="project"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>פרויקט</button>
+    </nav>
+    <div class="panes">
+      <div class="pane" data-pane="clip">
+        <div class="optempty" id="optempty">בחר קטע ברצועה למטה, או צור קטע חדש עם "קטע מהיר", כדי לערוך כיתוב, סימון שחקן, חיצים והקפאה.</div>
+        <div id="opt"></div>
+      </div>
 
-  <section class="panel">
-    <h2>ייצוא</h2>
-    <div class="g2">
-      <label class="f">רזולוציה<select id="qres"><option value="0">מקורית (מומלץ)</option><option value="1080">עד 1080p</option><option value="720">עד 720p (קובץ קטן)</option></select></label>
-      <label class="f">פריימים לשנייה<select id="qfps"><option value="30">30</option><option value="60">60 (לסרטון שצולם ב־50/60)</option></select></label>
-    </div>
-    <p class="note" id="qinfo" style="margin:0 0 6px">בחר סרטון כדי לראות את נתוני האיכות.</p>
-    <label class="chk"><input type="checkbox" id="aud" checked> כולל קול</label>
-    <label class="chk"><input type="checkbox" id="expintro"> כולל כרטיס הפתיחה</label>
-    <div class="bar" style="margin-top:4px">
-      <button id="prev" class="norun">נגן את כל הקטעים</button>
-      <button id="exp" class="rec norun">ייצא סרטון</button>
-      <button id="stop">עצור</button>
-    </div>
-    <div class="prog"><i id="pg"></i></div>
-    <p class="note" id="expnote">הייצוא מנגן את הקטעים בזמן אמת ומקליט אותם, אז הוא לוקח בערך את אורך הסרטון הסופי. בטלפון ישן, 4K עלול לקפוץ; אם כך, בחר 1080p.</p>
-    <div id="result">
-      <video id="out" controls playsinline></video>
-      <label class="f" style="margin-top:10px">שם הקובץ
-        <span style="display:flex;gap:6px;align-items:center"><input type="text" id="fn" style="flex:1"><b id="fnext" dir="ltr" style="color:var(--mute);font-weight:500">.mp4</b></span></label>
-      <div class="bar" style="margin-top:0"><button id="save" class="pri">שמור…</button><span class="note" id="rinfo"></span></div>
-      <p class="note" id="savenote"></p>
-    </div>
-  </section>
+      <div class="pane" data-pane="multi" hidden>
+        <h2>בחירה מרובה</h2>
+        <p class="lead" id="bhint">סמן כמה קטעים ברצועה (התיבה בפינת כל קטע) כדי לערוך אותם יחד.</p>
+        <div class="selrow" id="selrow"><button data-b="all">בחר הכל</button><button data-b="none">נקה בחירה</button></div>
+        <div class="bulk" id="bulk">
+          <div class="bh"><b id="bn">0 קטעים נבחרים</b></div>
+          <label class="f">כיתוב לכל הנבחרים (Enter = שורה חדשה)<textarea id="bcap" rows="2" placeholder="ריק = בלי שינוי"></textarea></label>
+          <div class="g2">
+            <label class="f">מהירות<select id="bspd"><option value="">בלי שינוי</option><option value="1">רגילה</option><option value="0.75">0.75</option><option value="0.5">0.5</option><option value="0.25">0.25</option></select></label>
+            <label class="f">שם שחקן<input type="text" id="bname" placeholder="בלי שינוי"></label>
+          </div>
+          <div class="g2">
+            <label class="f">הקפאה בכיתוב<select id="bcf"><option value="">בלי שינוי</option><option value="3">כן, 3 שנ׳</option><option value="2">כן, 2 שנ׳</option><option value="5">כן, 5 שנ׳</option><option value="0">בלי הקפאה</option></select></label>
+            <label class="f">אורך הקטעים<select id="bext"><option value="">בלי שינוי</option><option value="1">+1 שנ׳ בכל צד</option><option value="2">+2 שנ׳ בכל צד</option><option value="-1">−1 שנ׳ בכל צד</option></select></label>
+          </div>
+          <div class="g2">
+            <label class="f">כיתוב מופיע אחרי<input type="number" inputmode="decimal" id="bc0" min="0" step="0.1" placeholder="בלי שינוי"></label>
+            <label class="f">כיתוב נעלם אחרי<input type="number" inputmode="decimal" id="bc1" min="0" step="0.1" placeholder="בלי שינוי"></label>
+          </div>
+          <button class="pri" data-b="apply" style="width:100%">החל על הנבחרים</button>
+          <div class="bar">
+            <button data-b="copypos" id="bcopy">העתק מיקום כיתוב מהקטע הפתוח</button>
+            <button data-b="capend">כיתוב עד סוף הקטע</button>
+            <button data-b="nocap">הסר כיתוב</button>
+            <button data-b="nospot">הסר סימון שחקן</button>
+          </div>
+          <div class="bar">
+            <button data-b="play">נגן נבחרים</button>
+            <button data-b="export" class="rec">ייצא נבחרים</button>
+            <button data-b="del">מחק נבחרים</button>
+          </div>
+        </div>
+      </div>
 
-  <section class="panel">
-    <h2>גיבוי פרויקט</h2>
-    <p class="note" style="margin:0 0 8px">שומר את כל העריכה לקובץ קטן: קטעים, כיתובים, סימוני שחקנים, הקפאות, לוח תוצאות, פתיחה וסגנון. את הקובץ אפשר לפתוח בכל מכשיר ובכל דפדפן, יחד עם סרטון המקור.</p>
-    <div class="bar" style="margin-top:0"><button id="psave" class="pri">שמור פרויקט לקובץ</button><label class="btn">פתח פרויקט<input type="file" id="pload" accept=".json,application/json" hidden></label></div>
-    <p class="note" id="pnote"></p>
-  </section>
+      <div class="pane" data-pane="style" hidden>
+        <h2>סגנון כיתוב</h2>
+        <p class="lead" id="stwho"></p>
+        <label class="chk" id="stownw"><input type="checkbox" id="stown"> סגנון נפרד רק לקטע <span id="stnum"></span></label>
+        <label class="f">גודל גופן: <span id="stsv"></span><input type="range" id="st-size" min="0.5" max="2.5" step="0.05"></label>
+        <div class="g3">
+          <label class="f">צבע טקסט<input type="color" id="st-color"></label>
+          <label class="f">יישור<select id="st-align"><option value="right">ימין</option><option value="center">מרכז</option><option value="left">שמאל</option></select></label>
+          <label class="f">משקל<select id="st-bold"><option value="1">מודגש</option><option value="0">רגיל</option></select></label>
+        </div>
+        <div class="g2">
+          <label class="chk"><input type="checkbox" id="st-bgOn"> רקע לטקסט</label>
+          <label class="chk"><input type="checkbox" id="st-bar"> פס צבעוני בצד</label>
+        </div>
+        <div class="g3">
+          <label class="f">צבע רקע<input type="color" id="st-bg"></label>
+          <label class="f">שקיפות<input type="range" id="st-bgA" min="0.2" max="1" step="0.05"></label>
+          <label class="f">צבע הפס<input type="color" id="st-barColor"></label>
+        </div>
+        <div class="bar"><button id="defpos">מיקום הקטע הפתוח לכל הקטעים</button><button id="defdown">כולם למטה</button></div>
+        <p class="note">הסגנון נשמר וחל גם על סרטונים הבאים. קטע שמיקמת בו כיתוב ידנית שומר על המיקום שלו.</p>
+      </div>
 
-  <details class="panel" open>
-    <summary>לוח תוצאות</summary>
-    <label class="chk"><input type="checkbox" id="sbon"> הצג לוח תוצאות</label>
-    <div class="g2">
-      <label class="f">קבוצת בית<input type="text" id="home"></label>
-      <label class="f">קבוצת חוץ<input type="text" id="away"></label>
-    </div>
-    <div class="g2">
-      <div class="score"><button data-sc="hs,-1">−</button><b id="hs">0</b><button data-sc="hs,1">+</button></div>
-      <div class="score"><button data-sc="as,-1">−</button><b id="as">0</b><button data-sc="as,1">+</button></div>
-    </div>
-    <div class="bar">
-      <button id="kick">שריקת פתיחה כאן</button>
-      <button id="kclr">בלי שעון</button>
-    </div>
-    <label class="f" style="margin-top:10px">השעון מתחיל מ־
-      <select id="off"><option value="0">00:00 (מחצית ראשונה)</option><option value="45">45:00 (מחצית שנייה)</option><option value="90">90:00 (הארכה)</option><option value="105">105:00 (הארכה שנייה)</option></select>
-    </label>
-    <p class="note" id="kinfo">השעון לא מוצג. עצור על שריקת הפתיחה בסרטון ולחץ "שריקת פתיחה כאן".</p>
-  </details>
+      <div class="pane" data-pane="score" hidden>
+        <h2>לוח תוצאות</h2>
+        <label class="chk"><input type="checkbox" id="sbon"> הצג לוח תוצאות</label>
+        <div class="g2">
+          <label class="f">קבוצת בית<input type="text" id="home"></label>
+          <label class="f">קבוצת חוץ<input type="text" id="away"></label>
+        </div>
+        <div class="g2">
+          <div class="score"><button data-sc="hs,-1">−</button><b id="hs">0</b><button data-sc="hs,1">+</button></div>
+          <div class="score"><button data-sc="as,-1">−</button><b id="as">0</b><button data-sc="as,1">+</button></div>
+        </div>
+        <section>
+          <h3>שעון משחק</h3>
+          <div class="bar" style="margin-top:0"><button id="kick">שריקת פתיחה כאן</button><button id="kclr">בלי שעון</button></div>
+          <label class="f" style="margin-top:10px">השעון מתחיל מ־
+            <select id="off"><option value="0">00:00 (מחצית ראשונה)</option><option value="45">45:00 (מחצית שנייה)</option><option value="90">90:00 (הארכה)</option><option value="105">105:00 (הארכה שנייה)</option></select>
+          </label>
+          <p class="note" id="kinfo"></p>
+        </section>
+      </div>
 
-  <details class="panel">
-    <summary>כרטיס פתיחה</summary>
-    <label class="chk"><input type="checkbox" id="inon"> הוסף כרטיס פתיחה לסרטון</label>
-    <label class="f">כותרת<input type="text" id="ititle" placeholder="לא חובה כשיש תמונה"></label>
-    <label class="f">כותרת משנה<input type="text" id="isub" placeholder="לא חובה"></label>
-    <div class="g2">
-      <label class="f">משך: <span id="idurv"></span><input type="range" id="idur" min="1" max="10" step="0.5"></label>
-      <label class="f">מיקום הטקסט<select id="itpos"><option value="top">למעלה</option><option value="center">מרכז</option><option value="bottom">למטה</option></select></label>
+      <div class="pane" data-pane="intro" hidden>
+        <h2>כרטיס פתיחה</h2>
+        <label class="chk"><input type="checkbox" id="inon"> הוסף כרטיס פתיחה לסרטון</label>
+        <label class="f">כותרת<input type="text" id="ititle" placeholder="לא חובה כשיש תמונה"></label>
+        <label class="f">כותרת משנה<input type="text" id="isub" placeholder="לא חובה"></label>
+        <div class="g2">
+          <label class="f">משך: <span id="idurv"></span><input type="range" id="idur" min="1" max="10" step="0.5"></label>
+          <label class="f">מיקום הטקסט<select id="itpos"><option value="top">למעלה</option><option value="center">מרכז</option><option value="bottom">למטה</option></select></label>
+        </div>
+        <div class="g2">
+          <label class="f">רקע<select id="ibgm"><option value="pitch">מגרש ירוק</option><option value="color">צבע אחיד</option></select></label>
+          <label class="f">צבע הרקע<input type="color" id="ibg"></label>
+        </div>
+        <section>
+          <h3>תמונה או לוגו</h3>
+          <div class="bar" style="margin-top:0">
+            <label class="btn">הוסף תמונה<input type="file" id="iimg" accept="image/*" hidden></label>
+            <button id="iimgdel">הסר תמונה</button>
+          </div>
+          <div id="iimgopts">
+            <label class="chk"><input type="checkbox" id="ifull"> התמונה כרקע מלא</label>
+            <label class="f">גודל התמונה: <span id="isizev"></span><input type="range" id="isize" min="0.08" max="1" step="0.02"></label>
+          </div>
+        </section>
+        <div class="bar"><button id="iprev">ערוך את הכרטיס על המסך</button><button id="iplay">נגן את הפתיחה</button></div>
+        <p class="note" id="inote"></p>
+      </div>
+
+      <div class="pane" data-pane="export" hidden>
+        <h2>ייצוא</h2>
+        <div class="g2">
+          <label class="f">רזולוציה<select id="qres"><option value="0">מקורית (מומלץ)</option><option value="1080">עד 1080p</option><option value="720">עד 720p (קובץ קטן)</option></select></label>
+          <label class="f">פריימים לשנייה<select id="qfps"><option value="30">30</option><option value="60">60 (לצילום 50/60)</option></select></label>
+        </div>
+        <p class="note" id="qinfo" style="margin:0 0 4px">בחר סרטון כדי לראות את נתוני האיכות.</p>
+        <label class="chk"><input type="checkbox" id="aud" checked> כולל קול</label>
+        <label class="chk"><input type="checkbox" id="expintro"> כולל כרטיס הפתיחה</label>
+        <div class="bar">
+          <button id="prev" class="norun">נגן את כל הקטעים</button>
+          <button id="exp" class="rec norun">ייצא סרטון</button>
+          <button id="stop">עצור</button>
+        </div>
+        <div class="prog"><i id="pg"></i></div>
+        <p class="note" id="expnote">הייצוא מנגן את הקטעים בזמן אמת ומקליט אותם, אז הוא לוקח בערך את אורך הסרטון הסופי.</p>
+        <div id="result">
+          <video id="out" controls playsinline></video>
+          <label class="f" style="margin-top:10px">שם הקובץ
+            <span style="display:flex;gap:6px;align-items:center"><input type="text" id="fn" style="flex:1"><b id="fnext" dir="ltr" style="color:var(--mute);font-weight:500">.mp4</b></span></label>
+          <div class="bar" style="margin-top:0"><button id="save" class="pri">שמור…</button><span class="note" id="rinfo"></span></div>
+          <p class="note" id="savenote"></p>
+        </div>
+      </div>
+
+      <div class="pane" data-pane="project" hidden>
+        <h2>פרויקט</h2>
+        <p class="lead">שומר את כל העריכה לקובץ קטן: קטעים, כיתובים, סימונים, חיצים, הקפאות, לוח תוצאות, פתיחה וסגנון. אפשר לפתוח אותו בכל מכשיר, יחד עם סרטוני המקור.</p>
+        <div class="bar" style="margin-top:0"><button id="psave" class="pri">שמור פרויקט לקובץ</button><label class="btn">פתח פרויקט<input type="file" id="pload" accept=".json,application/json" hidden></label></div>
+        <p class="note" id="pnote"></p>
+        <section>
+          <h3>קיצורי מקלדת</h3>
+          <div class="kbd"><kbd>רווח</kbd> נגן / עצור<br><kbd>←</kbd> <kbd>→</kbd> פריים אחורה / קדימה<br><kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd> חמש שניות<br><kbd>I</kbd> / <kbd>O</kbd> סמן התחלה / סוף<br><kbd>Q</kbd> קטע מהיר סביב הרגע</div>
+        </section>
+      </div>
     </div>
-    <div class="g2">
-      <label class="f">רקע<select id="ibgm"><option value="pitch">מגרש ירוק</option><option value="color">צבע אחיד</option></select></label>
-      <label class="f">צבע הרקע<input type="color" id="ibg"></label>
-    </div>
-    <div class="bar" style="margin-top:0">
-      <label class="btn">הוסף תמונה או לוגו<input type="file" id="iimg" accept="image/*" hidden></label>
-      <button id="iimgdel">הסר תמונה</button>
-    </div>
-    <div id="iimgopts">
-      <label class="chk"><input type="checkbox" id="ifull"> התמונה כרקע מלא</label>
-      <label class="f">גודל התמונה: <span id="isizev"></span><input type="range" id="isize" min="0.08" max="1" step="0.02"></label>
-    </div>
-    <div class="bar">
-      <button id="iprev">ערוך את הכרטיס על המסך</button>
-      <button id="iplay">נגן את הפתיחה</button>
-    </div>
-    <p class="note" id="inote">במצב עריכה, גרור את התמונה על המסך למקום שאתה רוצה.</p>
-  </details>
-</aside>
+  </aside>
 </div>
 <div id="toast"><span id="tmsg"></span><button id="tbtn" hidden>בטל</button></div>
-
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -323,10 +401,10 @@ let capTrack=null,lastRF=0,key=null,frameFn=null,run=null,aCtx=null,aDest=null,d
 const S={clips:[],sel:-1,inT:null,outT:null,spot:false,capMode:false,
   sb:{on:true,home:'מכבי יפו',away:'אורחת',hs:0,as:0,kick:null,off:0},
   intro:{on:false,title:'',sub:'',dur:3,tpos:'center',bgm:'pitch',bg:'#0f4a2e',ix:.5,iy:.28,is:.3,full:false},cardPrev:false,aud:true,res:0,fps:30,
-  arrMode:false,selArr:-1,atool:{type:'pass',color:'#ffc61a',w:5},cst:{size:1,color:'#ffffff',bgOn:true,bg:'#08180f',bgA:.88,bar:true,barColor:'#ffc61a',align:'right',bold:true},defPos:{x:null,y:null}};
+  arrMode:false,ghostMode:false,selArr:-1,ctab:'cap',sst:{style:'circle',color:'#ffc61a'},atool:{type:'pass',color:'#ffc61a',w:5},cst:{size:1,color:'#ffffff',bgOn:true,bg:'#08180f',bgA:.88,bar:true,barColor:'#ffc61a',align:'right',bold:true},defPos:{x:null,y:null}};
 try{const g2=JSON.parse(localStorage.getItem('fve:intro')||'null');if(g2)Object.assign(S.intro,g2)}catch(e){}
-try{const g=JSON.parse(localStorage.getItem('fve:style')||'null');if(g){Object.assign(S.cst,g.cst||{});if(g.atool)Object.assign(S.atool,g.atool);Object.assign(S.defPos,g.defPos||{})}}catch(e){}
-function saveStyle(){try{localStorage.setItem('fve:style',JSON.stringify({cst:S.cst,defPos:S.defPos,atool:S.atool}))}catch(e){}}
+try{const g=JSON.parse(localStorage.getItem('fve:style')||'null');if(g){Object.assign(S.cst,g.cst||{});if(g.sst)Object.assign(S.sst,g.sst);if(g.atool)Object.assign(S.atool,g.atool);Object.assign(S.defPos,g.defPos||{})}}catch(e){}
+function saveStyle(){try{localStorage.setItem('fve:style',JSON.stringify({cst:S.cst,defPos:S.defPos,atool:S.atool,sst:S.sst}))}catch(e){}}
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=t=>{t=Math.max(0,t||0);const m=Math.floor(t/60),s=Math.floor(t%60),d=Math.floor(t%1*10);return m+':'+String(s).padStart(2,'0')+'.'+d};
@@ -366,7 +444,7 @@ function srcUI(){
   b.innerHTML=SRC.length>1?'<span>סרטון:</span>'+SRC.map((x,i)=>`<button data-s="${i}" class="${x.id===cur?'on':''}" title="${esc(x.name)}">${i+1}. ${esc(x.name.replace(/\.[^.]+$/,''))}</button>`).join(''):'';
   $('#fname').textContent=SRC.length>1?SRC.length+' סרטונים':(SRC[0]?SRC[0].name:'');
 }
-$('#srcbar').onclick=e=>{const b=e.target.closest('[data-s]');if(!b||run)return;v.pause();S.spot=S.capMode=S.arrMode=S.cardPrev=false;useSource(SRC[+b.dataset.s].id).then(clipsUI)};
+$('#srcbar').onclick=e=>{const b=e.target.closest('[data-s]');if(!b||run)return;v.pause();S.spot=S.capMode=S.ghostMode=S.arrMode=S.cardPrev=false;useSource(SRC[+b.dataset.s].id).then(clipsUI)};
 async function openFiles(fl,append){
   const files=[...(fl||[])].filter(f=>f&&(/^video\//.test(f.type)||/\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(f.name)));
   if(!files.length)return;
@@ -391,7 +469,7 @@ $('#fileadd').onchange=e=>{openFiles(e.target.files,true);e.target.value=''};
 function sizeCanvas(){
   const s0=SRC[0];if(!s0||!s0.w)return;const lim=+S.res,vw=s0.w,vh=s0.h;
   const sc=lim?Math.min(1,lim/Math.min(vw,vh)):1;
-  cv.width=Math.round(vw*sc/2)*2;cv.height=Math.round(vh*sc/2)*2;
+  cv.width=Math.round(vw*sc/2)*2;cv.height=Math.round(vh*sc/2)*2;if(typeof fitCv==='function')fitCv();
   $('#qinfo').textContent='מקור: '+vw+'×'+vh+' · ייצוא: '+cv.width+'×'+cv.height+', '+S.fps+' פריימים, כ־'+Math.round(rate()/1e6)+'Mbps'+(sc<1?' (מוקטן)':' (רזולוציה מקורית)');
 }
 const rate=()=>Math.min(40e6,Math.max(5e6,Math.round(cv.width*cv.height*S.fps*0.2)));
@@ -405,7 +483,9 @@ function render(o){
   if(o.card){drawCard(o.k??1);return}
   const vw=v.videoWidth||W,vh=v.videoHeight||H;
   if(Math.abs(vw/vh-W/H)<.01)ctx.drawImage(v,0,0,W,H);else{ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);const sc=Math.min(W/vw,H/vh);ctx.drawImage(v,(W-vw*sc)/2,(H-vh*sc)/2,vw*sc,vh*sc)}
+  let gb=null;if(o.ghost)gb=ghostGrab(o.ghost);
   if(o.spot&&(o.k??1)>0)drawSpot(o.spot,o.k??1);
+  if(gb)drawGhost(o.ghost,gb,o.gk??1,o.gpos);
   if(o.arr)drawArrows(o.arr,o.arrAll);
   if(S.sb.on)drawSB();
   if(o.cap)drawCap(o.cap);
@@ -444,22 +524,78 @@ function drawArrows(c,editAll){
     drawArrow(a,1,p,editAll&&k===S.selArr);
   });
 }
+function spotAt(c,t){
+  const sp=c.spot;if(!sp)return null;const tr=sp.track;
+  if(!tr||!tr.length)return{x:sp.x,y:sp.y};
+  if(t<=tr[0][0])return{x:tr[0][1],y:tr[0][2]};const L=tr[tr.length-1];if(t>=L[0])return{x:L[1],y:L[2]};
+  let lo=0,hi=tr.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(tr[m][0]<=t)lo=m;else hi=m}
+  const A=tr[lo],B=tr[hi],f=(t-A[0])/((B[0]-A[0])||1);return{x:A[1]+(B[1]-A[1])*f,y:A[2]+(B[2]-A[2])*f};
+}
+const following=c=>!!(c.spot&&c.spot.follow&&c.spot.track&&c.spot.track.length);
+function spotWin(c){const sp=c.spot;if(!sp)return null;const L=c.b-c.a,ft=Math.min(Math.max(sp.t-c.a,0),L);let s0=sp.s0,s1=sp.s1;
+  if(s0==null){if(following(c))return[0,L];return[ft,ft]}return[Math.max(0,+s0||0),s1==null?L:Math.min(L,+s1)]}
+function inWin(c,t){const w=spotWin(c);if(!w||w[1]-w[0]<.05)return false;const r=t-c.a;return r>=w[0]-.02&&r<=w[1]+.02}
+const spotFz=c=>c.ghost?Math.max(1.9,.3+(+c.ghost.n||3)*1.25+.5):1.9;
+const FXC={cap:'#ffc61a',spot:'#3fa7ff',arr:'#ff5c8a'};
+/* ghost player: copy of the player's pixels placed where he should have been */
+const ghostTmp=document.createElement('canvas');
+function ghostBox(c){const W=cv.width,H=cv.height,sp=c.spot,p=spotAt(c,sp.t),r=(sp.r||.05)*W;return{sx:p.x*W,sy:p.y*H,w:r*2.1,h:r*2.6}}
+function ghostGrab(c){
+  const b=ghostBox(c);ghostTmp.width=Math.max(2,Math.round(b.w));ghostTmp.height=Math.max(2,Math.round(b.h));
+  const g=ghostTmp.getContext('2d');g.clearRect(0,0,ghostTmp.width,ghostTmp.height);g.globalCompositeOperation='source-over';
+  g.drawImage(cv,b.sx-b.w/2,b.sy-b.h/2,b.w,b.h,0,0,ghostTmp.width,ghostTmp.height);
+  g.globalCompositeOperation='destination-in';const gr=g.createRadialGradient(ghostTmp.width/2,ghostTmp.height/2,0,ghostTmp.width/2,ghostTmp.height/2,ghostTmp.width/2);
+  gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.6,'rgba(0,0,0,.95)');gr.addColorStop(1,'rgba(0,0,0,0)');
+  g.save();g.translate(ghostTmp.width/2,ghostTmp.height/2);g.scale(1,ghostTmp.height/ghostTmp.width);g.translate(-ghostTmp.width/2,-ghostTmp.width/2);g.fillStyle=gr;g.fillRect(0,0,ghostTmp.width,ghostTmp.width);g.restore();
+  g.globalCompositeOperation='source-over';return b;
+}
+function drawGhost(c,b,k,gp){
+  const G=c.ghost,W=cv.width,H=cv.height,gx=G.x*W,gy=G.y*H,lw=Math.max(3,W/320),ix=(gp?gp.x:G.x)*W,iy=(gp?gp.y:G.y)*H;
+  ctx.save();ctx.globalAlpha=(G.a??.6)*k;
+  ctx.drawImage(ghostTmp,ix-b.w/2,iy-b.h/2,b.w,b.h);
+  ctx.globalAlpha=1;ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=lw*.8;ctx.setLineDash([lw*2,lw*1.6]);
+  ctx.beginPath();ctx.ellipse(gx,gy+b.h*.42,b.w*.42,b.w*.13,0,0,Math.PI*2);ctx.stroke();
+  if(G.arrow!==false){const a=Math.atan2(gy-b.sy,gx-b.sx),d=Math.hypot(gx-b.sx,gy-b.sy),pad=b.w*.6;
+    if(d>pad*2.2){const x1=b.sx+Math.cos(a)*pad,y1=b.sy+Math.sin(a)*pad,x2=gx-Math.cos(a)*pad,y2=gy-Math.sin(a)*pad,hs=lw*4;
+      ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#fff';
+      ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-Math.cos(a-.45)*hs,y2-Math.sin(a-.45)*hs);ctx.lineTo(x2-Math.cos(a+.45)*hs,y2-Math.sin(a+.45)*hs);ctx.fill()}}
+  ctx.setLineDash([]);
+  if(G.label){ctx.font=`700 ${Math.round(W/52)}px Rubik,sans-serif`;ctx.direction='rtl';ctx.textAlign='center';ctx.textBaseline='middle';
+    const tw=ctx.measureText(G.label).width+W/50,th=W/32,ty=Math.max(th,gy-b.h/2-th*.8);
+    ctx.fillStyle='rgba(255,255,255,.92)';rr(gx-tw/2,ty-th/2,tw,th,th/2);ctx.fill();ctx.fillStyle='#111';ctx.fillText(G.label,gx,ty+1)}
+  ctx.restore();
+}
+const hexRgb=h=>{const n=parseInt(String(h||'#ffc61a').slice(1),16);return[n>>16&255,n>>8&255,n&255]};
+const inkOn=h=>{const[r2,g2,b2]=hexRgb(h);return(r2*299+g2*587+b2*114)/1000>150?'#141414':'#ffffff'};
+function ghostAnim(c,sec){
+  const el=sec-.3,n=+c.ghost.n||3,per=1.25;if(el<=0)return{};
+  const rep=Math.floor(el/per),u=rep>=n?1:Math.min(1,(el-rep*per)/.8),e2=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2,P=spotAt(c,c.spot.t);
+  return{ghost:c,gpos:{x:P.x+(c.ghost.x-P.x)*e2,y:P.y+(c.ghost.y-P.y)*e2},gk:rep>=n?1:Math.min(1,(el-rep*per)/.15)};
+}
 function drawSpot(sp,k){
-  const W=cv.width,H=cv.height,x=sp.x*W,y=sp.y*H,r=(sp.r||.05)*W,lw=Math.max(3,W/300);
+  const W=cv.width,H=cv.height,x=sp.x*W,y=sp.y*H,r=(sp.r||.05)*W,lw=Math.max(3,W/300),st=sp.style||'circle',col=sp.color||'#ffc61a',[cr,cg,cb]=hexRgb(col);
+  const circle=st!=='ring',ring=st!=='circle',fy=y+r*(sp.ro??.95);
   ctx.save();
-  ctx.fillStyle=`rgba(0,0,0,${.5*k})`;ctx.beginPath();ctx.rect(0,0,W,H);ctx.moveTo(x+r*1.25,y);ctx.arc(x,y,r*1.25,0,Math.PI*2);ctx.fill('evenodd');
-  ctx.globalAlpha=k;ctx.strokeStyle='#ffc61a';ctx.lineWidth=lw;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();
-  ctx.lineWidth=lw*.7;ctx.strokeStyle='rgba(255,198,26,.65)';ctx.beginPath();ctx.ellipse(x,y+r*.95,r*.85,r*.26,0,0,Math.PI*2);ctx.stroke();
+  if(circle){ctx.fillStyle=`rgba(0,0,0,${.5*k*(sp.dim??1)})`;ctx.beginPath();ctx.rect(0,0,W,H);ctx.moveTo(x+r*1.25,y);ctx.arc(x,y,r*1.25,0,Math.PI*2);ctx.fill('evenodd')}
+  ctx.globalAlpha=k;
+  if(circle){ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke()}
+  if(ring){
+    const rx=r*.95,ry=r*.3;
+    ctx.save();ctx.shadowColor=`rgba(${cr},${cg},${cb},.9)`;ctx.shadowBlur=lw*3;
+    ctx.fillStyle=`rgba(${cr},${cg},${cb},.22)`;ctx.beginPath();ctx.ellipse(x,fy,rx,ry,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=col;ctx.lineWidth=lw*1.5;ctx.beginPath();ctx.ellipse(x,fy,rx,ry,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+    ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=lw*.45;ctx.beginPath();ctx.ellipse(x,fy,rx*.62,ry*.62,0,0,Math.PI*2);ctx.stroke();
+  }else{ctx.lineWidth=lw*.7;ctx.strokeStyle=`rgba(${cr},${cg},${cb},.65)`;ctx.beginPath();ctx.ellipse(x,y+r*.95,r*.85,r*.26,0,0,Math.PI*2);ctx.stroke()}
   if(sp.ax!=null){
-    const ax=sp.ax*W,ay=sp.ay*H,a=Math.atan2(ay-y,ax-x),sx=x+Math.cos(a)*r*1.3,sy=y+Math.sin(a)*r*1.3,h=lw*5;
+    const ox=x,oy=circle?y:fy,rad=circle?r*1.3:r*1.05,ax=sp.ax*W,ay=sp.ay*H,a=Math.atan2(ay-oy,ax-ox),sx=ox+Math.cos(a)*rad,sy=oy+Math.sin(a)*(circle?rad:r*.4),h=lw*5;
     ctx.strokeStyle='#fff';ctx.lineWidth=lw*1.2;ctx.lineCap='round';ctx.setLineDash([lw*3,lw*2.2]);
     ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ax,ay);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(ax+Math.cos(a)*h*.4,ay+Math.sin(a)*h*.4);ctx.lineTo(ax-Math.cos(a-.45)*h,ay-Math.sin(a-.45)*h);ctx.lineTo(ax-Math.cos(a+.45)*h,ay-Math.sin(a+.45)*h);ctx.fill();
   }
   if(sp.name){
     ctx.font=`700 ${Math.round(W/48)}px Rubik,sans-serif`;ctx.direction='rtl';ctx.textAlign='center';ctx.textBaseline='middle';
-    const tw=ctx.measureText(sp.name).width+W/50,th=W/30,ty=Math.max(th,y-r-th*.9);
-    ctx.fillStyle='#ffc61a';rr(x-tw/2,ty-th/2,tw,th,th/2);ctx.fill();ctx.fillStyle='#1a1400';ctx.fillText(sp.name,x,ty+1);
+    const tw=ctx.measureText(sp.name).width+W/50,th=W/30,ty=Math.max(th,y-r*(circle?1:1.15)-th*.9);
+    ctx.fillStyle=col;rr(x-tw/2,ty-th/2,tw,th,th/2);ctx.fill();ctx.fillStyle=inkOn(col);ctx.fillText(sp.name,x,ty+1);
   }
   ctx.restore();
 }
@@ -526,7 +662,7 @@ function drawCard(k){
 try{const d=localStorage.getItem('fve:introimg');if(d){const im=new Image();im.onload=()=>{introImg=im;formUI()};im.src=d}}catch(e){}
 function editOpts(){
   const c=S.clips[S.sel],t=v.currentTime,o={};
-  if(c&&srcOf(c)===cur&&t>=c.a-.05&&t<=c.b+.05){o.arr=c;o.cap=capOf(c);if(c.spot&&(S.spot||(v.paused&&Math.abs(t-c.spot.t)<.2)))o.spot={...c.spot,name:c.name}}
+  if(c&&srcOf(c)===cur&&t>=c.a-.05&&t<=c.b+.05){o.arr=c;o.cap=capOf(c);const nearSp=c.spot&&c.spot.fz!==false&&v.paused&&Math.abs(t-c.spot.t)<.2;if(c.spot&&(S.spot||S.ghostMode||inWin(c,t)||nearSp))o.spot={...c.spot,...spotAt(c,t),name:c.name,dim:(nearSp||S.spot||S.ghostMode)?1:.35};if(c.ghost&&c.spot&&(S.ghostMode||nearSp)){o.ghost=c;if(frzTimer&&frzStart&&!S.ghostMode)Object.assign(o,ghostAnim(c,(performance.now()-frzStart)/1000))}}
   if(S.spot&&c&&c.spot&&srcOf(c)===cur)o.spot={...c.spot,name:c.name};
   if(S.capMode&&c)o.cap=capOf(c,true);
   if(S.arrMode&&c&&srcOf(c)===cur){o.arr=c;o.arrAll=true}
@@ -535,18 +671,18 @@ function editOpts(){
 function loop(){
   if(v.readyState>=2||frameFn){render(frameFn?frameFn():S.cardPrev?{card:true,k:1}:editOpts());if(capTrack&&capTrack.requestFrame){const n=performance.now();if(n-lastRF>=1000/S.fps-4){lastRF=n;try{capTrack.requestFrame()}catch(e){}}}}
   if(!dragTL)$('#tl').value=v.currentTime;
-  $('#tc').textContent=fmt(v.currentTime)+' / '+fmt(v.duration);
+  $('#tc').textContent=fmt(v.currentTime)+' / '+fmt(v.duration);fxPlayhead();
   freezeWatch();
   requestAnimationFrame(loop);
 }
-let prevT=0,frzTimer=null;
+let prevT=0,frzTimer=null,frzStart=0;
 function freezeWatch(){
   const t=v.currentTime;
   if(!run&&!v.paused&&!frzTimer){
     outer:for(const c of S.clips){if(srcOf(c)!==cur)continue;
-      const pts=[];if(c.cf)pts.push([c.a+(+c.c0||0),+c.cfd||3]);(c.arrows||[]).forEach(a=>{if(a.fz!==false)pts.push([c.a+(+a.t0||0),+c.afd||3])});if(c.spot)pts.push([Math.min(Math.max(c.spot.t,c.a),c.b),1.9]);
+      const pts=[];if(c.cf)pts.push([c.a+(+c.c0||0),+c.cfd||3]);(c.arrows||[]).forEach(a=>{if(a.fz!==false)pts.push([c.a+(+a.t0||0),+c.afd||3])});if(c.spot&&c.spot.fz!==false)pts.push([Math.min(Math.max(c.spot.t,c.a),c.b),spotFz(c)]);
       for(const[ft,d]of pts){if(prevT<ft&&t>=ft&&t-ft<.6){
-        v.pause();v.currentTime=ft;
+        v.pause();v.currentTime=ft;frzStart=performance.now();
         frzTimer=setTimeout(()=>{frzTimer=null;if(v.paused&&!run)v.play().catch(()=>{})},d*1000);
         break outer}}
     }
@@ -570,7 +706,7 @@ $('#mo').onclick=()=>{S.outT=v.currentTime;if(S.inT!=null&&S.inT>=S.outT)S.inT=n
 function addClip(a,b){
   a=Math.max(0,a);b=Math.min(curDur()||b,b);
   if(b-a<.3)return toast('הקטע קצר מדי');
-  S.clips.push({a,b,speed:1,cap:'',name:'',spot:null,th:thumb(),src:cur});S.sel=S.clips.length-1;S.inT=S.outT=null;S.spot=S.capMode=S.arrMode=false;save();ui();
+  S.clips.push({a,b,speed:1,cap:'',name:'',spot:null,th:thumb(),src:cur});S.sel=S.clips.length-1;S.inT=S.outT=null;S.spot=S.capMode=S.ghostMode=S.arrMode=false;save();ui();
   toast('נוסף קטע '+S.clips.length+' ('+(b-a).toFixed(1)+' ש׳)');
 }
 $('#add').onclick=()=>{if(!v.src)return;const t=v.currentTime;let a=S.inT,b=S.outT;
@@ -579,7 +715,7 @@ $('#quick').onclick=()=>{if(v.src)addClip(v.currentTime-6,v.currentTime+4)};
 
 /* ---------- spotlight on canvas ---------- */
 const pos=e=>{const r=cv.getBoundingClientRect();return{x:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),y:Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))}};
-let pdc=false,pdi=false,pda=null;
+let pdc=false,pdi=false,pda=null,pdg=false;
 cv.onpointerdown=e=>{
   if(S.arrMode){const c=S.clips[S.sel];if(!c)return;c.arrows=c.arrows||[];const p=pos(e),A=cv.width/cv.height;let hit=null;
     c.arrows.forEach((a,k)=>{[['1',a.x1,a.y1],['2',a.x2,a.y2]].forEach(([end,x,y])=>{const d=Math.hypot((p.x-x)*A,p.y-y);if(d<.04&&(!hit||d<hit.d))hit={k,end,d}})});
@@ -588,14 +724,16 @@ cv.onpointerdown=e=>{
     cv.setPointerCapture(e.pointerId);e.preventDefault();return}
   if(S.cardPrev){if(introImg&&!S.intro.full){const p=pos(e);S.intro.ix=p.x;S.intro.iy=p.y;pdi=true;cv.setPointerCapture(e.pointerId);e.preventDefault()}return}
   if(S.capMode){const c=S.clips[S.sel];if(!c)return;const p=pos(e);c.cx=p.x;c.cy=p.y;pdc=true;cv.setPointerCapture(e.pointerId);e.preventDefault();return}
+  if(S.ghostMode){const c=S.clips[S.sel];if(!c||!c.spot)return;const p=pos(e);c.ghost={...(c.ghost||{a:.6,arrow:true,label:'צריך להיות כאן'}),x:p.x,y:p.y};pdg=true;cv.setPointerCapture(e.pointerId);e.preventDefault();return}
   if(!S.spot){togglePlay();return}
+  {const c=S.clips[S.sel];if(c&&c.spot&&c.spot.track&&c.spot.track.length&&Math.abs(v.currentTime-c.spot.t)>.1&&v.currentTime>=c.a&&v.currentTime<=c.b){const p=pos(e);e.preventDefault();retrackFrom(c,v.currentTime,p);return}}
   const c=S.clips[S.sel];if(!c)return;
   const p=pos(e);let t=Math.min(Math.max(v.currentTime,c.a),c.b);
-  c.spot={r:c.spot?.r||.05,x:p.x,y:p.y,ax:null,ay:null,t};pd=p;cv.setPointerCapture(e.pointerId);e.preventDefault();
+  c.spot={r:c.spot?.r||.05,x:p.x,y:p.y,ax:null,ay:null,t,follow:c.spot?c.spot.follow:false,style:c.spot?.style||S.sst.style,color:c.spot?.color||S.sst.color,ro:c.spot?.ro};pd=p;cv.setPointerCapture(e.pointerId);e.preventDefault();
 };
-cv.onpointermove=e=>{if(pda){const p=pos(e);pda.a['x'+pda.end]=p.x;pda.a['y'+pda.end]=p.y;return}if(pdi){const p=pos(e);S.intro.ix=p.x;S.intro.iy=p.y;return}if(pdc){const c=S.clips[S.sel],p=pos(e);c.cx=p.x;c.cy=p.y;return}if(!pd)return;const c=S.clips[S.sel];const p=pos(e);
+cv.onpointermove=e=>{if(pdg){const c=S.clips[S.sel],p=pos(e);if(c&&c.ghost){c.ghost.x=p.x;c.ghost.y=p.y}return}if(pda){const p=pos(e);pda.a['x'+pda.end]=p.x;pda.a['y'+pda.end]=p.y;return}if(pdi){const p=pos(e);S.intro.ix=p.x;S.intro.iy=p.y;return}if(pdc){const c=S.clips[S.sel],p=pos(e);c.cx=p.x;c.cy=p.y;return}if(!pd)return;const c=S.clips[S.sel];const p=pos(e);
   if(Math.hypot(p.x-pd.x,(p.y-pd.y)*cv.height/cv.width)>.05){c.spot.ax=p.x;c.spot.ay=p.y}else c.spot.ax=c.spot.ay=null};
-cv.onpointerup=()=>{if(pda){const c=S.clips[S.sel];if(c&&pda.isNew&&Math.hypot((pda.a.x2-pda.a.x1)*cv.width/cv.height,pda.a.y2-pda.a.y1)<.03){c.arrows.splice(c.arrows.indexOf(pda.a),1);S.selArr=-1}else if(pda.isNew)S.selArr=-1;pda=null;save();clipsUI();return}if(pdi){pdi=false;save();return}if(pdc){pdc=false;save();clipsUI();return}if(!pd)return;pd=null;save();clipsUI()};
+cv.onpointerup=()=>{if(pdg){pdg=false;save();clipsUI();return}if(pda){const c=S.clips[S.sel];if(c&&pda.isNew&&Math.hypot((pda.a.x2-pda.a.x1)*cv.width/cv.height,pda.a.y2-pda.a.y1)<.03){c.arrows.splice(c.arrows.indexOf(pda.a),1);S.selArr=-1}else if(pda.isNew)S.selArr=-1;pda=null;save();clipsUI();return}if(pdi){pdi=false;save();return}if(pdc){pdc=false;save();clipsUI();return}if(!pd)return;pd=null;save();clipsUI()};
 
 /* ---------- clip list ---------- */
 function marksUI(){
@@ -606,35 +744,55 @@ function marksUI(){
 function thumb(){try{const c=document.createElement('canvas');c.width=192;c.height=Math.round(192*cv.height/cv.width)||108;c.getContext('2d').drawImage(v,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}catch(e){return null}}
 const flags=c=>[c.spot?'שחקן מסומן':'',(c.arrows||[]).length?c.arrows.length+' חיצים':'',c.cf?'הקפאה':'',c.speed!=1?'איטי':''].filter(Boolean).join(' · ');
 function optHTML(c,i){
-  const L=(c.b-c.a).toFixed(1);
+  const L=(c.b-c.a).toFixed(1),T=S.ctab,tab=(k,l,col)=>`<button data-a="ctab" data-v="${k}" class="${T===k?'on':''}" style="--c:${col}">${l}</button>`;
+  let body='';
+  if(T==='gen')body=`
+   <label class="f">מהירות<select data-f="speed">${[[1,'רגילה'],[.75,'0.75 איטי'],[.5,'0.5 הילוך איטי'],[.25,'0.25 איטי מאוד']].map(([q,l])=>`<option value="${q}" ${+c.speed===q?'selected':''}>${l}</option>`).join('')}</select></label>
+   <div class="bar" style="margin-top:0"><button data-a="seta">התחלה = עכשיו</button><button data-a="setb">סוף = עכשיו</button></div>
+   <p class="note">אורך הקטע ${L} שנ׳. את האפקטים (כיתוב, סימון, חיצים) עורכים בלשוניות למעלה, ואת הזמנים שלהם אפשר לקצר ולהאריך בפסים הצבעוניים מתחת לציר הזמן.</p>`;
+  else if(T==='cap')body=`
+   <label class="f">טקסט על המסך (Enter = שורה חדשה)<textarea data-f="cap" rows="2" placeholder="למשל: לחץ גבוה אחרי איבוד">${esc(c.cap)}</textarea></label>
+   <div class="bar" style="margin-top:0"><button data-a="capmode" class="${S.capMode?'on':''}">${S.capMode?'סיים מיקום':'מקם כיתוב על התמונה'}</button>${c.cx!=null?'<button data-a="capreset">החזר לברירת מחדל</button>':''}</div>
+   <h4>זמן</h4>
+   <div class="g2"><label class="f">התחלה (שנ׳)<input type="number" inputmode="decimal" data-f="c0" min="0" step="0.1" value="${+c.c0||0}"></label>
+    <label class="f">סוף (שנ׳)<input type="number" inputmode="decimal" data-f="c1" min="0" step="0.1" value="${c.c1??''}" placeholder="סוף הקטע"></label></div>
+   <div class="bar" style="margin-top:0"><button data-a="c0now">התחלה = עכשיו</button><button data-a="c1now">סוף = עכשיו</button></div>
+   <label class="chk" style="margin-top:6px"><input type="checkbox" data-a="cf" ${c.cf?'checked':''}> הקפא את התמונה כשהכיתוב מופיע</label>
+   ${c.cf?`<label class="f">משך ההקפאה: <span class="cfdv">${c.cfd??3} שנ׳</span><input type="range" data-f="cfd" min="0.5" max="10" step="0.5" value="${c.cfd??3}"></label>`:''}`;
+  else if(T==='spot'){const w=c.spot?spotWin(c):null,Ls=c.b-c.a;body=`
+   <div class="bar" style="margin-top:0"><button data-a="spot" class="${S.spot?'on':''}">${S.spot?'סיים סימון':(c.spot?'ערוך סימון שחקן':'סמן שחקן')}</button>${c.spot?'<button data-a="unspot">הסר סימון</button>':''}</div>
+   ${!c.spot?'<p class="note">עצור על הרגע, לחץ "סמן שחקן" ולחץ עליו בתמונה.</p>':`
+   <label class="f" style="margin-top:10px">שם השחקן (מעל הסימון)<input type="text" data-f="name" value="${esc(c.name)}"></label>
+   <h4>סגנון</h4>
+   <div class="seg">${[['circle','עיגול סביב'],['ring','טבעת ברגליים'],['both','שניהם']].map(([k,l])=>`<button data-a="sstyle" data-v="${k}" class="${(c.spot.style||'circle')===k?'on':''}">${l}</button>`).join('')}</div>
+   <div class="seg" style="align-items:center">${['#ffc61a','#ffffff','#ff3b30','#2f80ff','#22c55e','#111111'].map(col=>`<button class="sw ${(c.spot.color||'#ffc61a')===col?'on':''}" data-a="scol" data-v="${col}" style="background:${col}" aria-label="צבע ${col}"></button>`).join('')}<label style="width:52px"><input type="color" data-f="scolc" value="${esc(c.spot.color||'#ffc61a')}" aria-label="צבע אחר"></label></div>
+   <label class="f" style="margin-top:8px">גודל הסימון<input type="range" data-f="r" min="0.02" max="0.12" step="0.005" value="${c.spot.r}"></label>
+   ${(c.spot.style||'circle')!=='circle'?`<label class="f">גובה הטבעת (כדי שתשב מתחת לרגליים)<input type="range" data-f="ro" min="0.3" max="1.6" step="0.05" value="${c.spot.ro??.95}"></label>`:''}
+   <h4>זמן</h4>
+   <div class="g2"><label class="f">התחלה (שנ׳)<input type="number" inputmode="decimal" data-f="s0" min="0" step="0.1" value="${w[1]-w[0]<.05?'':w[0].toFixed(1)}" placeholder="רק בעצירה"></label>
+    <label class="f">סוף (שנ׳)<input type="number" inputmode="decimal" data-f="s1" min="0" step="0.1" value="${w[1]-w[0]<.05||w[1]>=Ls-.05?'':w[1].toFixed(1)}" placeholder="סוף הקטע"></label></div>
+   <div class="bar" style="margin-top:0"><button data-a="swall">לאורך כל הקטע</button><button data-a="swfz">רק ברגע העצירה</button></div>
+   <label class="chk" style="margin-top:6px"><input type="checkbox" data-a="sfz" ${c.spot.fz!==false?'checked':''}> עצור את התמונה על השחקן (${spotFz(c).toFixed(1)} שנ׳)</label>
+   <h4>מעקב אחרי השחקן</h4>
+   <div class="bar" style="margin-top:0">${trackBusy&&trackBusy.c===c?'<button data-a="trackstop">עצור מעקב</button>':`<button data-a="track" class="pri" ${trackBusy?'disabled':''}>${c.spot.track?'עקוב מחדש':'עקוב אחרי השחקן'}</button>`}${c.spot.track?'<button data-a="untrack">נקה מעקב</button>':''}</div>
+   <p class="note" id="trackstat" style="margin:6px 0">${trackBusy&&trackBusy.c===c?esc(trackBusy.msg):(c.spot.track?'הסימון זז עם השחקן. אם הוא סוטה: "ערוך סימון שחקן", עבור לרגע הזה ולחץ על השחקן.':'העורך יעקוב אחרי השחקן מהרגע שסימנת, קדימה ואחורה.')}</p>
+   <h4>שחקן רוח</h4>
+   <div class="bar" style="margin-top:0"><button data-a="ghostmode" class="${S.ghostMode?'on':''}">${S.ghostMode?'סיים מיקום':(c.ghost?'הזז את שחקן הרוח':'הוסף שחקן רוח')}</button>${c.ghost?'<button data-a="unghost">הסר</button>':''}</div>
+   ${c.ghost?`<div class="g2" style="margin-top:8px"><label class="f">כמה פעמים הוא מרחף למקום<select data-f="gn">${[1,2,3,4,5].map(n=>`<option value="${n}" ${(+c.ghost.n||3)===n?'selected':''}>${n}</option>`).join('')}</select></label>
+   <label class="f">שקיפות<input type="range" data-f="galpha" min="0.25" max="0.9" step="0.05" value="${c.ghost.a??.6}"></label></div>
+   <label class="f">תווית<input type="text" data-f="glabel" value="${esc(c.ghost.label||'')}" placeholder="למשל: צריך להיות כאן"></label>
+   <label class="chk"><input type="checkbox" data-a="garrow" ${c.ghost.arrow!==false?'checked':''}> חץ מהשחקן אל המקום הנכון</label>`:''}
+   <p class="note" style="margin:4px 0 8px">בזמן העצירה, עותק שקוף של השחקן מרחף מהמקום שלו אל המקום שבו היה צריך לעמוד.</p>`}`}
+  else body=arrHTML(c);
   return `<div class="optp clip" data-i="${i}">
   <div class="opth"><h3>קטע ${i+1} · <span dir="ltr">${fmt(c.a)} – ${fmt(c.b)}</span> · ${((c.b-c.a)/c.speed).toFixed(1)} שנ׳</h3>
    <button data-a="play">▶ נגן</button><button data-a="up" ${i===0?'disabled':''}>הזז קודם</button><button data-a="down" ${i===S.clips.length-1?'disabled':''}>הזז אחרי</button><button data-a="del">מחק</button><button data-a="close" aria-label="סגור">✕</button></div>
-  <div class="optg"><div>
-   <h4>כיתוב</h4>
-   <label class="f">טקסט על המסך (Enter = שורה חדשה)<textarea data-f="cap" rows="2" placeholder="למשל: לחץ גבוה אחרי איבוד">${esc(c.cap)}</textarea></label>
-   <div class="bar" style="margin-top:0"><button data-a="capmode" class="${S.capMode?'on':''}">${S.capMode?'סיים מיקום':'מקם כיתוב על התמונה'}</button>${c.cx!=null?'<button data-a="capreset">החזר לברירת מחדל</button>':''}</div>
-   <div class="g2" style="margin-top:8px">
-    <label class="f">מופיע אחרי (שנ׳)<input type="number" inputmode="decimal" data-f="c0" min="0" step="0.1" value="${+c.c0||0}"></label>
-    <label class="f">נעלם אחרי (שנ׳)<input type="number" inputmode="decimal" data-f="c1" min="0" step="0.1" value="${c.c1??''}" placeholder="סוף"></label>
-   </div>
-   <div class="bar" style="margin-top:0"><button data-a="c0now">מופיע מעכשיו</button><button data-a="c1now">נעלם עכשיו</button></div>
-   <p class="note" style="margin:0 0 6px">שניות מתחילת הקטע (אורכו ${L} שנ׳). "נעלם אחרי" ריק = עד הסוף.</p>
-   <label class="chk"><input type="checkbox" data-a="cf" ${c.cf?'checked':''}> הקפא את התמונה כשהכיתוב מופיע</label>
-   ${c.cf?`<label class="f">משך ההקפאה: <span class="cfdv">${c.cfd??3} שנ׳</span><input type="range" data-f="cfd" min="0.5" max="10" step="0.5" value="${c.cfd??3}"></label><p class="note" style="margin:0">ההקפאה עובדת גם בכפתור "נגן" הרגיל, בתצוגה המקדימה ובייצוא.</p>`:''}
-  </div><div>
-   <h4>שחקן ותזמון</h4>
-   <label class="f">שם השחקן (מעל הסימון)<input type="text" data-f="name" value="${esc(c.name)}"></label>
-   <div class="bar" style="margin-top:0"><button data-a="spot" class="${S.spot?'on':''}">${S.spot?'סיים סימון':(c.spot?'ערוך סימון שחקן':'סמן שחקן')}</button>${c.spot?'<button data-a="unspot">הסר סימון</button>':''}</div>
-   ${c.spot?`<label class="f" style="margin-top:8px">גודל העיגול<input type="range" data-f="r" min="0.02" max="0.12" step="0.005" value="${c.spot.r}"></label>`:''}
-   <p class="note" style="margin:6px 0 10px">${c.spot?'התמונה תיעצר על השחקן לשתי שניות ואז תמשיך.':'עצור על הרגע, לחץ "סמן שחקן" ולחץ עליו בתמונה.'}</p>
-   <label class="f">מהירות<select data-f="speed">${[[1,'רגילה'],[.75,'0.75 איטי'],[.5,'0.5 הילוך איטי'],[.25,'0.25 איטי מאוד']].map(([q,l])=>`<option value="${q}" ${+c.speed===q?'selected':''}>${l}</option>`).join('')}</select></label>
-   <div class="bar" style="margin-top:0"><button data-a="seta">התחלה = עכשיו</button><button data-a="setb">סוף = עכשיו</button></div>
-  </div></div>${arrHTML(c)}</div>`;
+  <div class="ctabs">${tab('gen','כללי','var(--mute)')}${tab('cap','כיתוב',FXC.cap)}${tab('spot','סימון',FXC.spot)}${tab('arr','חצים',FXC.arr)}</div>
+  ${body}</div>`;
 }
 function arrHTML(c){
   const A=c.arrows||[],sa=A[S.selArr],t=sa||S.atool,anyFz=A.some(a=>a.fz!==false);
-  return `<div class="arrsec"><h4>חיצים על התמונה</h4>
+  return `<div>
   <div class="bar" style="margin-top:0"><button data-a="arrmode" class="${S.arrMode?'on':''}">${S.arrMode?'סיים ציור':'צייר חץ'}</button>${A.length?'<button data-a="arrundo">בטל חץ אחרון</button>':''}</div>
   <p class="note" style="margin:6px 0 8px">${S.arrMode?'גרור על התמונה מנקודת ההתחלה לנקודת הסיום. החץ יופיע ברגע הזה בסרטון. לחץ על חץ ברשימה כדי לערוך אותו.':'עצור על הרגע, לחץ "צייר חץ" וגרור על התמונה.'}</p>
   <div class="seg">${Object.entries(ATYPES).map(([k,l])=>`<button data-a="atype" data-v="${k}" class="${t.type===k?'on':''}">${l} ${k==='pass'?'━':k==='run'?'╍':'〰'}</button>`).join('')}</div>
@@ -645,8 +803,8 @@ function arrHTML(c){
   ${A.length?`<div class="alist">${A.map((a,k)=>`<div class="arow ${k===S.selArr?'on':''}"><button data-a="asel" data-k="${k}"><span style="color:${esc(a.color)}">●</span> חץ ${k+1} · ${ATYPES[a.type]||''} · מ־${(+a.t0||0).toFixed(1)} שנ׳${a.t1!=null?' עד '+(+a.t1).toFixed(1):''}</button><button data-a="adel" data-k="${k}" aria-label="מחק חץ ${k+1}">✕</button></div>`).join('')}</div>`:''}
   ${sa?`<div class="optp" style="border-width:1px;padding:10px">
     <label class="f">כיפוף (קשת)<input type="range" data-f="acurve" min="-1" max="1" step="0.05" value="${+sa.curve||0}"></label>
-    <div class="g2"><label class="f">מופיע אחרי (שנ׳)<input type="number" inputmode="decimal" data-f="at0" min="0" step="0.1" value="${+sa.t0||0}"></label>
-    <label class="f">נעלם אחרי (שנ׳)<input type="number" inputmode="decimal" data-f="at1" min="0" step="0.1" value="${sa.t1??''}" placeholder="סוף"></label></div>
+    <div class="g2"><label class="f">התחלה (שנ׳)<input type="number" inputmode="decimal" data-f="at0" min="0" step="0.1" value="${+sa.t0||0}"></label>
+    <label class="f">סוף (שנ׳)<input type="number" inputmode="decimal" data-f="at1" min="0" step="0.1" value="${sa.t1??''}" placeholder="סוף"></label></div>
     <label class="chk"><input type="checkbox" data-a="afz" ${sa.fz!==false?'checked':''}> הקפא את התמונה כשהחץ מופיע</label>
     <label class="chk"><input type="checkbox" data-a="aanim" ${sa.anim!==false?'checked':''}> אנימציה: החץ "מצויר" כשהוא מופיע</label>
   </div>`:''}
@@ -668,9 +826,70 @@ function clipsUI(){
    :'<div class="emptystrip">עוד אין קטעים. נגן את הסרטון, ובכל מהלך שמעניין אותך לחץ "קטע מהיר סביב הרגע", או סמן התחלה וסוף.</div>';
   const c=S.clips[S.sel];$('#opt').innerHTML=c?optHTML(c,S.sel):'';
   marksUI();styleUI();
+  $('#optempty').hidden=!!c;renderFx();
+  if(S.sel!==lastSel){if(S.sel>=0)showTab('clip');lastSel=S.sel}
+  $('#mbadge').hidden=!nk;$('#mbadge').textContent=nk;if(nk&&!lastNk)showTab('multi');lastNk=nk;
 }
+let lastSel=-1,lastNk=0;
+function fxLanes(c){
+  const L=c.b-c.a,out=[];
+  if(c.cap)out.push({k:'cap',label:'כיתוב',col:FXC.cap,s:+c.c0||0,e:c.c1??L,dz:c.cf?[+c.c0||0]:[]});
+  if(c.spot){const w=spotWin(c);out.push({k:'spot',label:'סימון',col:FXC.spot,s:w[0],e:w[1],thin:w[1]-w[0]<.05,dz:c.spot.fz!==false?[Math.min(Math.max(c.spot.t-c.a,0),L)]:[]})}
+  (c.arrows||[]).forEach((a,k)=>out.push({k:'arr:'+k,label:'חץ '+(k+1),col:FXC.arr,s:+a.t0||0,e:a.t1??L,dz:a.fz!==false?[+a.t0||0]:[]}));
+  return out;
+}
+function renderFx(){
+  const el=$('#fx'),c=S.clips[S.sel];if(!el)return;if(!c){el.hidden=true;el.innerHTML='';return}
+  el.hidden=false;const L=c.b-c.a,P=x=>Math.max(0,Math.min(100,x/L*100)),lanes=fxLanes(c);
+  el.innerHTML=`<div class="fxh"><b>אפקטים בקטע ${S.sel+1}</b><span class="note">גרור קצה כדי לקצר או להאריך · גרור פס כדי להזיז · ◆ = הקפאה</span><span class="sp"></span><button data-fxadd="cap">+ כיתוב</button><button data-fxadd="spot">+ סימון</button><button data-fxadd="arr">+ חץ</button></div>
+  <div class="fxl">${lanes.length?lanes.map(l=>`<div class="lane"><span class="ln" style="--c:${l.col}">${l.label}</span><div class="lt" data-lane="${l.k}"><div class="fb ${l.thin?'thin':''}" data-k="${l.k}" style="left:${P(l.s)}%;width:${Math.max(1.2,P(l.e)-P(l.s))}%;--c:${l.col}"><i class="h l" data-h="l"></i><i class="h r" data-h="r"></i></div>${l.dz.map(t=>`<b class="dz" style="left:${P(t)}%"></b>`).join('')}</div></div>`).join(''):'<p class="note" style="margin:4px 0">עוד אין אפקטים בקטע הזה. הוסף כיתוב, סימון שחקן או חץ.</p>'}<div class="fph" id="fph"></div></div>`;
+  fxPlayhead();
+}
+function fxPlayhead(){const ph=$('#fph'),c=S.clips[S.sel];if(!ph||!c)return;const L=c.b-c.a,p=srcOf(c)===cur?Math.max(0,Math.min(1,(v.currentTime-c.a)/L)):0;ph.style.left=`calc(${p} * (100% - 74px))`}
+function setLane(c,k,s0,e0){
+  const L=c.b-c.a,R=x=>Math.round(x*10)/10,end=e0>=L-.05?null:R(e0);
+  if(k==='cap'){c.c0=R(s0);c.c1=end}
+  else if(k==='spot'){c.spot.s0=R(s0);c.spot.s1=end}
+  else if(k.startsWith('arr:')){const a=(c.arrows||[])[+k.slice(4)];if(a){a.t0=R(s0);a.t1=end}}
+}
+const laneTab=k=>k==='cap'?'cap':k==='spot'?'spot':'arr';
+let fxd=null;
+$('#fx').addEventListener('pointerdown',e=>{
+  const c=S.clips[S.sel];if(!c||run)return;
+  const add=e.target.closest('[data-fxadd]');if(add){const w=add.dataset.fxadd;S.ctab=w;S.spot=S.capMode=S.arrMode=S.ghostMode=false;v.pause();
+    if(v.currentTime<c.a||v.currentTime>c.b)v.currentTime=c.a;
+    if(w==='spot')S.spot=true;if(w==='arr')S.arrMode=true;showTab('clip');clipsUI();if(w==='cap'){const ta=document.querySelector('.pane[data-pane=clip] textarea[data-f=cap]');if(ta)ta.focus()}return}
+  const bar=e.target.closest('.fb'),lt=e.target.closest('.lt');if(!lt)return;
+  const L=c.b-c.a,W=lt.clientWidth||1,k=lt.dataset.lane;
+  if(!bar){const r2=lt.getBoundingClientRect(),t=(e.clientX-r2.left)/W*L;v.pause();v.currentTime=c.a+Math.max(0,Math.min(L,t));if(S.ctab!==laneTab(k)){S.spot=S.capMode=S.arrMode=S.ghostMode=false}S.ctab=laneTab(k);if(k.startsWith('arr:'))S.selArr=+k.slice(4);showTab('clip');clipsUI();return}
+  const ln=fxLanes(c).find(x=>x.k===k);if(!ln)return;
+  fxd={c,k,mode:e.target.dataset.h||'m',x0:e.clientX,s:ln.s,e:ln.e,s0:ln.s,e0:ln.e,L,W,bar,moved:false};
+  bar.setPointerCapture(e.pointerId);e.preventDefault();
+});
+$('#fx').addEventListener('pointermove',e=>{
+  if(!fxd)return;const d=(e.clientX-fxd.x0)/fxd.W*fxd.L,min=.2;if(Math.abs(e.clientX-fxd.x0)>3)fxd.moved=true;
+  let s0=fxd.s0,e0=fxd.e0;
+  if(fxd.mode==='l')s0=Math.max(0,Math.min(e0-min,fxd.s0+d));
+  else if(fxd.mode==='r')e0=Math.min(fxd.L,Math.max(s0+min,fxd.e0+d));
+  else{const len=e0-s0;s0=Math.max(0,Math.min(fxd.L-len,fxd.s0+d));e0=s0+len}
+  fxd.s=s0;fxd.e=e0;fxd.bar.style.left=(s0/fxd.L*100)+'%';fxd.bar.style.width=Math.max(1.2,(e0-s0)/fxd.L*100)+'%';
+  v.currentTime=fxd.c.a+(fxd.mode==='r'?e0:s0);
+});
+$('#fx').addEventListener('pointerup',()=>{
+  if(!fxd)return;const f=fxd;fxd=null;
+  if(f.moved)setLane(f.c,f.k,f.s,f.e);
+  if(S.ctab!==laneTab(f.k)){S.spot=S.capMode=S.arrMode=S.ghostMode=false}S.ctab=laneTab(f.k);if(f.k.startsWith('arr:'))S.selArr=+f.k.slice(4);
+  if(!f.moved){v.pause();v.currentTime=f.c.a+f.s+.05}
+  save();showTab('clip');clipsUI();
+});
+const scr=document.querySelector('.screen');
+function fitCv(){const W=scr.clientWidth,H=scr.clientHeight,a=cv.width/cv.height;if(!W||!H)return;let w=W,h=W/a;if(h>H){h=H;w=H*a}cv.style.width=Math.floor(w)+'px';cv.style.height=Math.floor(h)+'px'}
+new ResizeObserver(fitCv).observe(scr);
+function showTab(t){document.querySelectorAll('.rail [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.querySelectorAll('.pane').forEach(p=>p.hidden=p.dataset.pane!==t);const ps=document.querySelector('.panes');if(ps)ps.scrollTop=0}
+document.querySelector('.rail').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)};
+$('#goexp').onclick=()=>showTab('export');
 async function selectClip(i,seekTo=true){
-  const c=S.clips[i];if(!c)return;if(S.sel!==i)S.selArr=-1;if(srcOf(c)!==cur){S.sel=i;await useSource(srcOf(c))}if(S.sel!==i){S.sel=i;S.spot=S.capMode=S.arrMode=false}S.cardPrev=false;v.pause();
+  const c=S.clips[i];if(!c)return;if(S.sel!==i)S.selArr=-1;if(srcOf(c)!==cur){S.sel=i;await useSource(srcOf(c))}if(S.sel!==i){S.sel=i;S.spot=S.capMode=S.ghostMode=S.arrMode=false}S.cardPrev=false;v.pause();
   if(seekTo){v.currentTime=c.spot?c.spot.t:c.a;if(!c.th)v.addEventListener('seeked',()=>{if(!c.th&&Math.abs(v.currentTime-c.a)<1.5||c.spot){c.th=c.th||thumb();save();clipsUI()}},{once:true})}
   clipsUI();const ch=$('#strip').children[i];if(ch&&ch.scrollIntoView)ch.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});
 }
@@ -696,17 +915,30 @@ $('#clipzone').onclick=e=>{
   else if(a==='adel'){c.arrows.splice(+b.dataset.k,1);S.selArr=-1}
   else if(a==='afz'){const sa=(c.arrows||[])[S.selArr];if(sa)sa.fz=b.checked}
   else if(a==='aanim'){const sa=(c.arrows||[])[S.selArr];if(sa)sa.anim=b.checked}
-  else if(a==='close'){S.sel=-1;S.spot=S.capMode=S.arrMode=false}
-  else if(a==='play'){S.spot=S.capMode=S.arrMode=false;playSeq([c],false,false)}
+  else if(a==='close'){S.sel=-1;S.spot=S.capMode=S.ghostMode=S.arrMode=false}
+  else if(a==='play'){S.spot=S.capMode=S.ghostMode=S.arrMode=false;playSeq([c],false,false)}
   else if(a==='up'){moveClip(i,i-1);return}
   else if(a==='down'){moveClip(i,i+1);return}
-  else if(a==='del'){S.clips.splice(i,1);S.sel=-1;S.spot=S.capMode=S.arrMode=false;toast('הקטע נמחק',()=>{S.clips.splice(i,0,c);S.sel=i;save();clipsUI()})}
+  else if(a==='del'){S.clips.splice(i,1);S.sel=-1;S.spot=S.capMode=S.ghostMode=S.arrMode=false;toast('הקטע נמחק',()=>{S.clips.splice(i,0,c);S.sel=i;save();clipsUI()})}
   else if(a==='capmode'){S.capMode=!S.capMode;S.spot=S.arrMode=false;v.pause();if(S.capMode&&(v.currentTime<c.a||v.currentTime>c.b))v.currentTime=c.a+(+c.c0||0)}
   else if(a==='capreset'){c.cx=c.cy=null;S.capMode=false}
   else if(a==='c0now'){const q=Math.max(0,v.currentTime-c.a);if(v.currentTime<c.a||v.currentTime>c.b)toast('עבור לרגע בתוך הקטע');else{c.c0=Math.round(q*10)/10;if(c.c1!=null&&c.c1<=c.c0)c.c1=null}}
   else if(a==='c1now'){const q=v.currentTime-c.a;if(v.currentTime<c.a||v.currentTime>c.b)toast('עבור לרגע בתוך הקטע');else if(q<=(+c.c0||0))toast('הכיתוב צריך להיעלם אחרי שהוא מופיע');else c.c1=Math.round(q*10)/10}
   else if(a==='spot'){S.spot=!S.spot;S.capMode=S.arrMode=false;v.pause();if(S.spot){const t=c.spot?c.spot.t:v.currentTime;v.currentTime=(t<c.a||t>c.b)?c.a:t}}
-  else if(a==='unspot'){c.spot=null;S.spot=S.capMode=S.arrMode=false}
+  else if(a==='ctab'){S.ctab=b.dataset.v;if(S.ctab!=='spot')S.spot=S.ghostMode=false;if(S.ctab!=='cap')S.capMode=false;if(S.ctab!=='arr')S.arrMode=false}
+  else if(a==='swall'){if(c.spot){c.spot.s0=0;c.spot.s1=null}}
+  else if(a==='swfz'){if(c.spot){c.spot.s0=null;c.spot.s1=null;c.spot.follow=false}}
+  else if(a==='sfz'){if(c.spot)c.spot.fz=b.checked}
+  else if(a==='sstyle'){if(c.spot){c.spot.style=b.dataset.v;S.sst.style=b.dataset.v;saveStyle()}}
+  else if(a==='scol'){if(c.spot){c.spot.color=b.dataset.v;S.sst.color=b.dataset.v;saveStyle()}}
+  else if(a==='track'){if(!trackBusy)trackClip(c);return}
+  else if(a==='trackstop'){if(trackBusy)trackBusy.ctl.abort();return}
+  else if(a==='untrack'){if(c.spot){delete c.spot.track;c.spot.follow=false}}
+  else if(a==='follow'){if(c.spot)c.spot.follow=b.checked}
+  else if(a==='ghostmode'){S.ghostMode=!S.ghostMode;S.spot=S.capMode=S.arrMode=false;v.pause();if(S.ghostMode&&c.spot){v.currentTime=c.spot.t;if(!c.ghost){const sp=spotAt(c,c.spot.t);c.ghost={x:Math.min(.95,sp.x+.12),y:sp.y,a:.6,arrow:true,label:'צריך להיות כאן'}}}}
+  else if(a==='unghost'){delete c.ghost;S.ghostMode=false}
+  else if(a==='garrow'){if(c.ghost)c.ghost.arrow=b.checked}
+  else if(a==='unspot'){delete c.ghost;c.spot=null;S.spot=S.capMode=S.ghostMode=S.arrMode=false}
   else if(a==='seta'){if(v.currentTime<c.b-.3)c.a=v.currentTime;else toast('ההתחלה חייבת להיות לפני הסוף')}
   else if(a==='setb'){if(v.currentTime>c.a+.3)c.b=v.currentTime;else toast('הסוף חייב להיות אחרי ההתחלה')}
   save();clipsUI();
@@ -720,19 +952,82 @@ $('#clipzone').oninput=e=>{
   if(f==='at0'){if(sa)sa.t0=Math.max(0,+e.target.value||0);save();return}
   if(f==='at1'){if(sa)sa.t1=e.target.value===''?null:Math.max(0,+e.target.value);save();return}
   if(f==='afd'){c.afd=+e.target.value;const sv=e.target.parentElement.querySelector('.afdv');if(sv)sv.textContent=c.afd+' שנ׳';save();return}
+  if(f==='s0'||f==='s1'){if(c.spot){const w=spotWin(c),Lc=c.b-c.a;if(f==='s0'){if(e.target.value===''){c.spot.s0=null;c.spot.s1=null}else{c.spot.s0=Math.min(Lc,Math.max(0,+e.target.value));if(c.spot.s1===undefined)c.spot.s1=null}}else{if(c.spot.s0==null)c.spot.s0=w[0];c.spot.s1=e.target.value===''?null:Math.min(Lc,Math.max(0,+e.target.value))}}save();renderFx();return}
+  if(f==='gn'){if(c.ghost)c.ghost.n=+e.target.value;save();return}
+  if(f==='scolc'){if(c.spot){c.spot.color=e.target.value;S.sst.color=e.target.value;saveStyle()}save();return}
+  if(f==='ro'){if(c.spot)c.spot.ro=+e.target.value;save();return}
+  if(f==='glabel'){if(c.ghost)c.ghost.label=e.target.value;save();return}
+  if(f==='galpha'){if(c.ghost)c.ghost.a=+e.target.value;save();return}
   if(f==='r'){if(c.spot)c.spot.r=+e.target.value}
   else if(f==='cfd'){c.cfd=+e.target.value;const sv=e.target.parentElement.querySelector('.cfdv');if(sv)sv.textContent=c.cfd+' שנ׳'}
   else if(f==='c0')c.c0=Math.max(0,+e.target.value||0);
   else if(f==='c1')c.c1=e.target.value===''?null:Math.max(0,+e.target.value);
   else if(f==='speed'){c.speed=+e.target.value;save();clipsUI();return}
   else c[f]=e.target.value;
-  save();
+  save();renderFx();
 };
 
 function modeUI(){
-  document.body.classList.toggle('spot',S.spot||S.capMode||S.arrMode||S.cardPrev);
-  $('.hint').textContent=S.cardPrev?(introImg&&!S.intro.full?'גרור את התמונה למקום הרצוי':'עריכת כרטיס הפתיחה'):S.arrMode?'גרור על התמונה כדי לצייר חץ · גרור קצה של חץ כדי להזיז אותו':S.capMode?'לחץ או גרור כדי למקם את הכיתוב':'לחץ על השחקן לסימון · גרור כדי לצייר חץ';
+  document.body.classList.toggle('spot',S.spot||S.capMode||S.arrMode||S.ghostMode||S.cardPrev);
+  $('.hint').textContent=S.cardPrev?(introImg&&!S.intro.full?'גרור את התמונה למקום הרצוי':'עריכת כרטיס הפתיחה'):S.ghostMode?'לחץ או גרור למקום שבו השחקן היה צריך להיות':S.spot&&S.clips[S.sel]&&S.clips[S.sel].spot&&S.clips[S.sel].spot.track?'השחקן סטה? עבור לרגע הזה ולחץ עליו כדי לתקן את המעקב':S.arrMode?'גרור על התמונה כדי לצייר חץ · גרור קצה של חץ כדי להזיז אותו':S.capMode?'לחץ או גרור כדי למקם את הכיתוב':'לחץ על השחקן לסימון · גרור כדי לצייר חץ';
   $('#iprev').textContent=S.cardPrev?'סיים עריכת כרטיס':'ערוך את הכרטיס על המסך';$('#iprev').classList.toggle('on',S.cardPrev);
+}
+/* ---------- player tracking (template matching) ---------- */
+let trackBusy=null;
+const TW=320;
+function workFrame(g,W,H){const vw=v.videoWidth||W,vh=v.videoHeight||H;const A=W/H,sc=Math.min(W/vw,H/vh);g.fillStyle='#000';g.fillRect(0,0,W,H);g.drawImage(v,(W-vw*sc)/2,(H-vh*sc)/2,vw*sc,vh*sc);return g.getImageData(0,0,W,H).data}
+function tplOf(d,W,H,cx,cy,tw,th){const t=new Float32Array(tw*th*3);let k=0;const x0=Math.round(cx-tw/2),y0=Math.round(cy-th/2);
+  for(let y=0;y<th;y++){const yy=Math.min(H-1,Math.max(0,y0+y));for(let x=0;x<tw;x++){const xx=Math.min(W-1,Math.max(0,x0+x)),i=(yy*W+xx)*4;t[k++]=d[i];t[k++]=d[i+1];t[k++]=d[i+2]}}return t}
+function bestMatch(d,W,H,tpl,tw,th,cx,cy,R){
+  let best=Infinity,bx=cx,by=cy;
+  for(let dy=-R;dy<=R;dy+=1){for(let dx=-R;dx<=R;dx+=1){
+    const x0=Math.round(cx+dx-tw/2),y0=Math.round(cy+dy-th/2);if(x0<0||y0<0||x0+tw>W||y0+th>H)continue;
+    let ssd=0,k=0;
+    for(let y=0;y<th;y+=2){let i=((y0+y)*W+x0)*4;k=y*tw*3;for(let x=0;x<tw;x+=2){const a=d[i]-tpl[k],b=d[i+1]-tpl[k+1],c=d[i+2]-tpl[k+2];ssd+=a*a+b*b+c*c;i+=8;k+=6}if(ssd>=best)break}
+    if(ssd<best){best=ssd;bx=cx+dx;by=cy+dy}
+  }}
+  return{x:bx,y:by,err:best/((tw>>1)*(th>>1))};
+}
+async function trackRun(c,t0,p0,dir,ctl,setMsg){
+  const H=Math.round(TW*cv.height/cv.width),wc=document.createElement('canvas');wc.width=TW;wc.height=H;const g=wc.getContext('2d',{willReadFrequently:true});
+  const r=(c.spot.r||.05)*TW,tw=Math.max(10,Math.round(r*1.5)),th=Math.max(14,Math.round(r*2.2)),R=Math.max(6,Math.round(TW*.045)),step=.08;
+  await seek(t0);await wait(40);let d=workFrame(g,TW,H);let cx=p0.x*TW,cy=p0.y*H;let tpl=tplOf(d,TW,H,cx,cy,tw,th);const ref=tpl.slice();
+  const pts=[[t0,p0.x,p0.y]],end=dir>0?c.b:c.a,total=Math.abs(end-t0);let lost=false;
+  for(let t=t0+dir*step;dir>0?t<=end+1e-6:t>=end-1e-6;t+=dir*step){
+    if(ctl.signal.aborted)break;
+    await seek(t);d=workFrame(g,TW,H);
+    const m=bestMatch(d,TW,H,tpl,tw,th,cx,cy,R);
+    if(m.err>5200){lost=true;break}
+    cx=m.x;cy=m.y;pts.push([t,cx/TW,cy/H]);
+    const cur=tplOf(d,TW,H,cx,cy,tw,th);for(let i=0;i<tpl.length;i++)tpl[i]=tpl[i]*.8+cur[i]*.12+ref[i]*.08;
+    setMsg((dir>0?'עוקב קדימה… ':'עוקב אחורה… ')+Math.round(Math.abs(t-t0)/total*100)+'%');
+  }
+  return{pts,lost};
+}
+async function trackClip(c){
+  if(!c.spot)return;const ctl=new AbortController(),i=S.clips.indexOf(c);
+  trackBusy={c,ctl,msg:'מתחיל מעקב…'};clipsUI();
+  const setMsg=m=>{trackBusy.msg=m;const el=$('#trackstat');if(el)el.textContent=m};
+  try{
+    await useSource(srcOf(c));v.pause();const st=Math.min(Math.max(c.spot.t,c.a),c.b),p0={x:c.spot.x,y:c.spot.y};
+    const f=await trackRun(c,st,p0,1,ctl,setMsg);const b=ctl.signal.aborted?{pts:[],lost:false}:await trackRun(c,st,p0,-1,ctl,setMsg);
+    if(ctl.signal.aborted){toast('המעקב נעצר');return}
+    c.spot.track=[...b.pts.slice(1).reverse(),...f.pts].map(q=>[+q[0].toFixed(3),+q[1].toFixed(4),+q[2].toFixed(4)]);c.spot.follow=true;if(c.spot.s0==null){c.spot.s0=0;c.spot.s1=null}
+    const lostAt=[f.lost?'קדימה':'',b.lost?'אחורה':''].filter(Boolean).join(' ו');
+    toast(lostAt?'המעקב איבד את השחקן ('+lostAt+'). אפשר לתקן בלחיצה על השחקן ברגע שבו הוא אבד.':'המעקב הושלם');
+    await seek(st);save();
+  }finally{trackBusy=null;clipsUI()}
+}
+async function retrackFrom(c,t,p){
+  if(trackBusy)return;const ctl=new AbortController();trackBusy={c,ctl,msg:'מתקן מעקב…'};clipsUI();
+  const setMsg=m=>{trackBusy.msg=m;const el=$('#trackstat');if(el)el.textContent=m};
+  try{
+    const dir=t>=c.spot.t?1:-1,res=await trackRun(c,t,p,dir,ctl,setMsg);
+    const keep=c.spot.track.filter(q=>dir>0?q[0]<t-1e-3:q[0]>t+1e-3);
+    const fresh=res.pts.map(q=>[+q[0].toFixed(3),+q[1].toFixed(4),+q[2].toFixed(4)]);
+    c.spot.track=(dir>0?[...keep,...fresh]:[...fresh.reverse(),...keep]).sort((a,b)=>a[0]-b[0]);
+    await seek(t);save();toast(res.lost?'תוקן. המעקב שוב איבד את השחקן בהמשך; אפשר לתקן שוב.':'המעקב תוקן מהרגע הזה');
+  }finally{trackBusy=null;clipsUI()}
 }
 /* ---------- caption style ---------- */
 const stT=()=>{const c=S.clips[S.sel];return c&&c.st?c.st:S.cst};
@@ -778,7 +1073,7 @@ document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{
   else if(a==='nospot'){ks.forEach(c=>c.spot=null);S.spot=false;toast('סימון השחקן הוסר')}
   else if(a==='play'){playSeq(ks,false);return}
   else if(a==='export'){playSeq(ks,true);return}
-  else if(a==='del'){const before=S.clips.slice(),sel=S.sel;S.clips=S.clips.filter(c=>!c.chk);S.sel=Math.min(S.sel,S.clips.length-1);S.spot=S.capMode=S.arrMode=false;toast('נמחקו '+ks.length+' קטעים',()=>{S.clips=before;S.sel=sel;save();clipsUI()})}
+  else if(a==='del'){const before=S.clips.slice(),sel=S.sel;S.clips=S.clips.filter(c=>!c.chk);S.sel=Math.min(S.sel,S.clips.length-1);S.spot=S.capMode=S.ghostMode=S.arrMode=false;toast('נמחקו '+ks.length+' קטעים',()=>{S.clips=before;S.sel=sel;save();clipsUI()})}
   save();clipsUI();
 });
 
@@ -822,7 +1117,7 @@ $('#iimg').onchange=e=>{
   };im.onerror=()=>toast('לא הצלחתי לפתוח את התמונה');im.src=URL.createObjectURL(f);
 };
 $('#iimgdel').onclick=()=>{introImg=null;try{localStorage.removeItem('fve:introimg')}catch(e){}formUI()};
-$('#iprev').onclick=()=>{if(!v.src)return toast('בחר סרטון קודם');if(run)return;S.cardPrev=!S.cardPrev;S.spot=S.capMode=S.arrMode=false;v.pause();clipsUI();modeUI()};
+$('#iprev').onclick=()=>{if(!v.src)return toast('בחר סרטון קודם');if(run)return;S.cardPrev=!S.cardPrev;S.spot=S.capMode=S.ghostMode=S.arrMode=false;v.pause();clipsUI();modeUI()};
 $('#iplay').onclick=async()=>{if(!v.src)return toast('בחר סרטון קודם');if(run)return;S.cardPrev=false;modeUI();const tok={stop:false};run=tok;document.body.classList.add('running');
   try{await introHold(tok)}finally{frameFn=null;run=null;document.body.classList.remove('running')}};
 $('#aud').onchange=e=>{S.aud=e.target.checked};
@@ -849,11 +1144,11 @@ async function playSeq(list,record,withIntro=true){
   if(!v.src||!list.length)return toast('אין קטעים. הוסף קטע קודם.');
   if(record&&(!window.MediaRecorder||!cv.captureStream))return toast('הדפדפן הזה לא תומך בייצוא. נסה Chrome או Safari עדכני.');
   stopSeq();await frame();
-  const tok={stop:false};run=tok;v.pause();S.spot=S.capMode=S.arrMode=false;clipsUI();
+  const tok={stop:false};run=tok;v.pause();S.spot=S.capMode=S.ghostMode=S.arrMode=false;clipsUI();
   if(record)ensureAudio();
   document.body.classList.add('running');
   const intro=S.intro.on&&withIntro,FZ=1900;S.cardPrev=false;modeUI();
-  const total=list.reduce((s,c)=>s+(c.b-c.a)/c.speed+(c.spot?FZ/1000:0)+(c.cf?(+c.cfd||3):0)+new Set((c.arrows||[]).filter(a=>a.fz!==false).map(a=>+a.t0||0)).size*(+c.afd||3),0)+(intro?(S.intro.dur||3):0);
+  const total=list.reduce((s,c)=>s+(c.b-c.a)/c.speed+(c.spot&&c.spot.fz!==false?spotFz(c):0)+(c.cf?(+c.cfd||3):0)+new Set((c.arrows||[]).filter(a=>a.fz!==false).map(a=>+a.t0||0)).size*(+c.afd||3),0)+(intro?(S.intro.dur||3):0);
   let rec=null,chunks=[],mime='',t0=performance.now(),pausedFor=0;
   const pg=setInterval(()=>{$('#pg').style.width=Math.min(100,(performance.now()-t0-pausedFor)/1000/total*100)+'%'},250);
   try{
@@ -875,18 +1170,18 @@ async function playSeq(list,record,withIntro=true){
       v.playbackRate=c.speed||1;
       const sp=c.spot?{...c.spot,name:c.name}:null,cl=t=>Math.min(Math.max(t,c.a),c.b-.04);
       const ev=[];
-      if(sp)ev.push({t:cl(sp.t),d:FZ/1000,spot:true});
+      if(sp&&c.spot.fz!==false)ev.push({t:cl(sp.t),d:spotFz(c),spot:true});
       if(c.cf)ev.push({t:cl(c.a+(+c.c0||0)),d:+c.cfd||3});
       (c.arrows||[]).forEach(a=>{if(a.fz!==false)ev.push({t:cl(c.a+(+a.t0||0)),d:+c.afd||3})});
       ev.sort((x,y)=>x.t-y.t);
       for(let k=1;k<ev.length;k++)if(ev[k].t-ev[k-1].t<.06){ev[k-1].d=Math.max(ev[k-1].d,ev[k].d);ev[k-1].spot=ev[k-1].spot||ev[k].spot;ev.splice(k--,1)}
       let spEnd=null;
-      const ov=()=>{const o={cap:capOf(c),arr:c};if(sp&&spEnd!=null){const k=1-(performance.now()-spEnd)/600;if(k>0){o.spot=sp;o.k=k}}return o};
+      const ov=()=>{const o={cap:capOf(c),arr:c};if(sp&&inWin(c,v.currentTime)){o.spot={...sp,...spotAt(c,v.currentTime),dim:.35};o.k=1;return o}if(sp&&spEnd!=null){const k=1-(performance.now()-spEnd)/600;if(k>0){o.spot=sp;o.k=k}}return o};
       await v.play().catch(()=>{});
       for(const e of ev){
         await until(()=>v.currentTime>=e.t,ov,tok);if(tok.stop)break;
         v.pause();const h0=performance.now();
-        await hold(e.d*1000,()=>{const o=ov();if(e.spot){o.spot=sp;o.k=Math.min(1,(performance.now()-h0)/380)}return o},tok);
+        await hold(e.d*1000,()=>{const o=ov();if(e.spot){o.spot={...sp,...spotAt(c,sp.t)};o.k=inWin(c,sp.t)?1:Math.min(1,(performance.now()-h0)/380);if(c.ghost)Object.assign(o,ghostAnim(c,(performance.now()-h0)/1000))}return o},tok);
         if(e.spot)spEnd=performance.now();
         if(tok.stop)break;
         await v.play().catch(()=>{});
@@ -905,7 +1200,7 @@ async function playSeq(list,record,withIntro=true){
     resBlob=new Blob(chunks,{type});resExt=type.includes('mp4')?'mp4':'webm';
     const o=$('#out');if(o.src)URL.revokeObjectURL(o.src);o.src=URL.createObjectURL(resBlob);
     $('#rinfo').textContent=(resBlob.size/1048576).toFixed(1)+' MB · '+resExt.toUpperCase();
-    $('#result').classList.add('show');
+    $('#result').classList.add('show');showTab('export');
     const dt=new Date(),d2=n=>String(n).padStart(2,'0');
     if(!$('#fn').dataset.edited)$('#fn').value=((S.intro.title||'קטעי כדורגל')+' '+d2(dt.getDate())+'-'+d2(dt.getMonth()+1)+'-'+dt.getFullYear()).replace(/[\\/:*?"<>|]/g,'').trim();
     $('#fnext').textContent='.'+resExt;
@@ -945,12 +1240,13 @@ $('#psave').onclick=()=>{
 };
 function sanitizeClip(c){
   if(!c||typeof c!=='object')return null;const a=num(c.a),b=num(c.b);if(!(b>a))return null;
-  const sp=c.spot&&typeof c.spot==='object'?{x:num(c.spot.x,.5),y:num(c.spot.y,.5),r:num(c.spot.r,.05),t:num(c.spot.t,a),ax:c.spot.ax==null?null:num(c.spot.ax),ay:c.spot.ay==null?null:num(c.spot.ay)}:null;
+  const sp=c.spot&&typeof c.spot==='object'?{x:num(c.spot.x,.5),y:num(c.spot.y,.5),r:num(c.spot.r,.05),t:num(c.spot.t,a),ax:c.spot.ax==null?null:num(c.spot.ax),ay:c.spot.ay==null?null:num(c.spot.ay),follow:!!c.spot.follow,fz:c.spot.fz!==false,s0:c.spot.s0==null?null:num(c.spot.s0),s1:c.spot.s1==null?null:num(c.spot.s1),style:['circle','ring','both'].includes(c.spot.style)?c.spot.style:'circle',color:/^#[0-9a-f]{6}$/i.test(c.spot.color)?c.spot.color:'#ffc61a',ro:c.spot.ro==null?undefined:Math.min(1.6,Math.max(.3,num(c.spot.ro,.95))),...(Array.isArray(c.spot.track)?{track:c.spot.track.filter(q=>Array.isArray(q)&&q.length===3).slice(0,5000).map(q=>[num(q[0]),num(q[1]),num(q[2])])}:{})}:null;
   const st=c.st&&typeof c.st==='object'?{...S.cst,...c.st}:undefined;
   const o={a,b,speed:[1,.75,.5,.25].includes(+c.speed)?+c.speed:1,cap:String(c.cap||''),name:String(c.name||''),spot:sp,th:isImg(c.th)?c.th:null,
     src:typeof c.src==='string'?c.src:undefined,c0:num(c.c0),c1:c.c1==null?null:num(c.c1),cx:c.cx==null?null:num(c.cx),cy:c.cy==null?null:num(c.cy),cf:!!c.cf,cfd:num(c.cfd,3),chk:false};
   if(Array.isArray(c.arrows))o.arrows=c.arrows.filter(a=>a&&typeof a==='object').map(a=>({x1:num(a.x1),y1:num(a.y1),x2:num(a.x2),y2:num(a.y2),type:ATYPES[a.type]?a.type:'pass',color:/^#[0-9a-f]{6}$/i.test(a.color)?a.color:'#ffc61a',w:[3,5,8].includes(+a.w)?+a.w:5,curve:Math.max(-1,Math.min(1,num(a.curve))),t0:num(a.t0),t1:a.t1==null?null:num(a.t1),fz:a.fz!==false,anim:a.anim!==false}));
   if(c.afd!=null)o.afd=num(c.afd,3);
+  if(c.ghost&&typeof c.ghost==='object')o.ghost={x:num(c.ghost.x,.5),y:num(c.ghost.y,.5),a:Math.min(.9,Math.max(.25,num(c.ghost.a,.6))),arrow:c.ghost.arrow!==false,label:String(c.ghost.label||'').slice(0,40),n:Math.min(5,Math.max(1,Math.round(num(c.ghost.n,3))))};
   if(st)o.st=st;return o;
 }
 function applyProject(d,quiet){
@@ -962,7 +1258,7 @@ function applyProject(d,quiet){
   if(d.cst&&typeof d.cst==='object')Object.assign(S.cst,d.cst);
   if(d.defPos&&typeof d.defPos==='object')S.defPos={x:d.defPos.x==null?null:num(d.defPos.x),y:d.defPos.y==null?null:num(d.defPos.y)};
   if(isImg(d.introImg)){try{localStorage.setItem('fve:introimg',d.introImg)}catch(e){}const im=new Image();im.onload=()=>{introImg=im;formUI()};im.src=d.introImg}
-  S.sel=-1;S.spot=S.capMode=S.arrMode=S.cardPrev=false;saveStyle();save();ui();
+  S.sel=-1;S.spot=S.capMode=S.ghostMode=S.arrMode=S.cardPrev=false;saveStyle();save();ui();
   const diff=d.src&&curFile&&(ps.length>1?ps.some(x=>x&&!SRC.some(y=>y.name===x.name)):(d.src.name!==curFile.name||d.src.size!==curFile.size));
   $('#pnote').textContent='נטען פרויקט עם '+S.clips.length+' קטעים'+(d.src?' (סרטון מקור: '+String(d.src.name)+')':'')+'.';
   if(diff)toast('שים לב: הפרויקט נשמר על סרטון אחר ('+String(d.src.name)+'). ודא שזה אותו סרטון.');
