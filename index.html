@@ -64,6 +64,17 @@ body.has .empty-stage{display:none}
 body:not(.has) canvas#cv{display:none}
 .hint{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.75);color:#fff;font-size:14px;padding:6px 12px;border-radius:8px;display:none}
 body.spot .hint{display:block}
+.fsbtn{position:absolute;top:10px;left:10px;z-index:3;min-height:38px;padding:0 12px;background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.25);font-size:14px;gap:6px}
+.fsbtn:hover{background:rgba(0,0,0,.8);border-color:#fff}
+body:not(.has) .fsbtn{display:none}
+.fsbar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:3;display:none;gap:8px;align-items:center;background:rgba(0,0,0,.65);border-radius:12px;padding:8px 10px;color:#fff;transition:opacity .3s}
+.fsbar button{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.25)}
+.fsbar #fsplay{background:var(--acc);color:#1a1400;border-color:var(--acc);font-weight:700;min-width:80px}
+.fsbar span{font-variant-numeric:tabular-nums;direction:ltr;padding:0 6px;font-size:14px}
+body.fs .fsbar{display:flex}body.fs .fsbtn{display:none}
+body.fs.idle .fsbar{opacity:0}body.fs.idle .screen{cursor:none}
+.screen:fullscreen{border-radius:0;background:#000}
+.screen.theater{position:fixed;inset:0;z-index:50;border-radius:0;background:#000}
 .transport{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 0}
 .transport .grp{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
 .transport .sep{width:1px;height:26px;background:var(--line);margin:0 4px}
@@ -197,6 +208,8 @@ body.running .prog{display:block}
     <div class="screen">
       <div class="empty-stage"><label>בחר סרטון משחק או כמה קטעים<input id="file" type="file" accept="video/*" multiple hidden></label></div>
       <canvas id="cv" width="1280" height="720"></canvas>
+      <button id="fsbtn" class="fsbtn" title="מסך מלא (F)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>מסך מלא</button>
+      <div class="fsbar"><button id="fsb5">‎−5</button><button id="fsplay">נגן</button><button id="fsf5">‎+5</button><span id="fstc"></span><button id="fsexit">יציאה (Esc)</button></div>
       <div class="hint">לחץ על השחקן לסימון · גרור כדי לצייר חץ</div>
     </div>
     <div class="transport norun">
@@ -476,7 +489,7 @@ function sizeCanvas(){
 const rate=()=>Math.min(40e6,Math.max(5e6,Math.round(cv.width*cv.height*S.fps*0.2)));
 v.onloadedmetadata=()=>{$('#tl').max=v.duration;document.body.classList.add('has');marksUI()};
 v.onerror=()=>toast('הדפדפן לא מצליח לפתוח את הקובץ הזה. נסה MP4.');
-v.onplay=v.onpause=()=>{$('#play').textContent=v.paused?'נגן':'עצור'};
+v.onplay=v.onpause=()=>{const fp=document.getElementById('fsplay');if(fp)fp.textContent=v.paused?'נגן':'עצור';$('#play').textContent=v.paused?'נגן':'עצור'};
 
 /* ---------- drawing ---------- */
 function render(o){
@@ -672,7 +685,7 @@ function editOpts(){
 function loop(){
   if(v.readyState>=2||frameFn){render(frameFn?frameFn():S.cardPrev?{card:true,k:1}:editOpts());if(capTrack&&capTrack.requestFrame){const n=performance.now();if(n-lastRF>=1000/S.fps-4){lastRF=n;try{capTrack.requestFrame()}catch(e){}}}}
   if(!dragTL)$('#tl').value=v.currentTime;
-  $('#tc').textContent=fmt(v.currentTime)+' / '+fmt(v.duration);fxPlayhead();
+  {const ft=document.getElementById('fstc');if(ft&&document.body.classList.contains('fs'))ft.textContent=fmt(v.currentTime)+' / '+fmt(v.duration)}$('#tc').textContent=fmt(v.currentTime)+' / '+fmt(v.duration);fxPlayhead();
   freezeWatch();
   requestAnimationFrame(loop);
 }
@@ -1281,7 +1294,9 @@ $('#pload').onchange=e=>{
 /* ---------- keyboard ---------- */
 addEventListener('keydown',e=>{
   if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=='range')return;
-  if(!v.src||run)return;const k=e.key.toLowerCase();
+  if(e.key==='Escape'&&typeof isFs==='function'&&isFs()){toggleFs();return}
+  if(!v.src)return;if((e.key==='f'||e.key==='F'||e.key==='כ')&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();toggleFs();return}
+  if(run)return;const k=e.key.toLowerCase();
   if(k===' '){e.preventDefault();togglePlay()}
   else if(k==='arrowleft'){e.preventDefault();v.pause();seekBy(e.shiftKey?-5:-FR)}
   else if(k==='arrowright'){e.preventDefault();v.pause();seekBy(e.shiftKey?5:FR)}
@@ -1305,6 +1320,23 @@ if('launchQueue' in window&&window.launchQueue)window.launchQueue.setConsumer(as
   if(!p||!p.files||!p.files.length)return;
   try{const fs=await Promise.all(p.files.map(h=>h.getFile()));openFiles(fs,false)}catch(e){toast('לא הצלחתי לפתוח את הקובץ')}
 });
+
+/* ---------- full screen ---------- */
+const scrEl=document.querySelector('.screen');
+const isFs=()=>document.fullscreenElement===scrEl||scrEl.classList.contains('theater');
+function fsUI(){document.body.classList.toggle('fs',isFs());if(typeof fitCv==='function')setTimeout(fitCv,50);idleKick()}
+async function toggleFs(){
+  if(isFs()){if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});scrEl.classList.remove('theater');fsUI();return}
+  try{if(scrEl.requestFullscreen){await scrEl.requestFullscreen();fsUI();return}}catch(e){}
+  scrEl.classList.add('theater');fsUI();
+}
+document.addEventListener('fullscreenchange',fsUI);
+$('#fsbtn').onclick=e=>{e.stopPropagation();toggleFs()};
+$('#fsexit').onclick=e=>{e.stopPropagation();toggleFs()};
+$('#fsplay').onclick=e=>{e.stopPropagation();togglePlay()};
+$('#fsb5').onclick=e=>{e.stopPropagation();seekBy(-5)};$('#fsf5').onclick=e=>{e.stopPropagation();seekBy(5)};
+let idleT;function idleKick(){document.body.classList.remove('idle');clearTimeout(idleT);if(isFs()&&!v.paused)idleT=setTimeout(()=>document.body.classList.add('idle'),2500)}
+scrEl.addEventListener('pointermove',idleKick);v.addEventListener('play',idleKick);v.addEventListener('pause',idleKick);
 
 function ui(){clipsUI();formUI()}
 ui();
