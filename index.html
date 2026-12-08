@@ -105,6 +105,11 @@ body.running .norun{opacity:.4;pointer-events:none}
 .strip{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 4px;scroll-snap-type:x proximity}
 .chip{flex:none;width:136px;position:relative;border:2px solid var(--line);border-radius:10px;background:var(--panel);scroll-snap-align:start;overflow:hidden}
 .chip.on{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 45%,transparent)}
+.strip{position:relative}
+.timeline{position:relative}
+.strip.dragging{background:linear-gradient(90deg,color-mix(in srgb,#3fa7ff 14%,transparent),transparent 12%,transparent 88%,color-mix(in srgb,#3fa7ff 14%,transparent));border-radius:10px}
+.strip.dragging.edge-l{background:linear-gradient(90deg,color-mix(in srgb,#3fa7ff 35%,transparent),transparent 14%,transparent)}
+.strip.dragging.edge-r{background:linear-gradient(270deg,color-mix(in srgb,#3fa7ff 35%,transparent),transparent 14%,transparent)}
 .chip.ob::before,.chip.oa::after{content:"";position:absolute;inset-block:0;width:5px;background:#3fa7ff;z-index:3;border-radius:3px}
 .chip.ob::before{inset-inline-start:0}.chip.oa::after{inset-inline-end:0}
 .chip.picked{border-style:dashed;border-color:var(--ink)}.chip.drag{opacity:.4}.chip.over{outline:3px solid #3fa7ff}
@@ -928,11 +933,26 @@ function moveGroup(group,T,before){
   toast(group.length>1?'הוזזו '+group.length+' קטעים':'הקטע הוזז');
 }
 const clearOver=()=>strip.querySelectorAll('.ob,.oa').forEach(x=>x.classList.remove('ob','oa'));
+/* auto-scroll the strip while dragging near its edges */
+let dragX=null,dragY=null,scrollRAF=0;
+document.addEventListener('dragover',e=>{if(drag){dragX=e.clientX;dragY=e.clientY}});
+function autoScroll(){
+  if(!drag){scrollRAF=0;return}
+  if(dragX!=null){const r2=strip.getBoundingClientRect(),edge=Math.min(110,r2.width*.18);
+    if(dragY>r2.top-80&&dragY<r2.bottom+80){
+      let d=0;if(dragX<r2.left+edge)d=-(1-(dragX-r2.left)/edge);else if(dragX>r2.right-edge)d=1-(r2.right-dragX)/edge;
+      d=Math.max(-1,Math.min(1,d));if(d)strip.scrollBy(Math.round(d*22),0);
+      strip.classList.toggle('edge-l',dragX<r2.left+edge);strip.classList.toggle('edge-r',dragX>r2.right-edge);
+    }}
+  scrollRAF=requestAnimationFrame(autoScroll);
+}
+function stopAuto(){cancelAnimationFrame(scrollRAF);scrollRAF=0;dragX=dragY=null;strip.classList.remove('dragging','edge-l','edge-r')}
 strip.addEventListener('dragstart',e=>{
   const ch=e.target.closest('.chip');if(!ch||run)return;const c=S.clips[+ch.dataset.i];
   const picked=S.clips.filter(x=>x.chk),group=c.chk&&picked.length>1?picked:[c];
   drag={group};strip.querySelectorAll('.chip').forEach(x=>{if(group.includes(S.clips[+x.dataset.i]))x.classList.add('drag')});
   e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',String(group.length))}catch(_){}
+  strip.classList.add('dragging');if(!scrollRAF)scrollRAF=requestAnimationFrame(autoScroll);
 });
 strip.addEventListener('dragover',e=>{
   const ch=e.target.closest('.chip');if(!drag||!ch)return;e.preventDefault();clearOver();
@@ -941,10 +961,10 @@ strip.addEventListener('dragover',e=>{
 });
 strip.addEventListener('drop',e=>{
   const ch=e.target.closest('.chip');if(!drag||!ch)return;e.preventDefault();
-  const T=S.clips[+ch.dataset.i],g=drag.group;drag=null;clearOver();if(g.includes(T)){clipsUI();return}
+  const T=S.clips[+ch.dataset.i],g=drag.group;drag=null;clearOver();stopAuto();if(g.includes(T)){clipsUI();return}
   const r2=ch.getBoundingClientRect(),right=e.clientX>r2.left+r2.width/2,before=isRTL()?right:!right;moveGroup(g,T,before);
 });
-strip.addEventListener('dragend',()=>{drag=null;clearOver();clipsUI()});
+strip.addEventListener('dragend',()=>{drag=null;clearOver();stopAuto();clipsUI()});
 $('#clipzone').onclick=e=>{
   const b=e.target.closest('[data-a]');if(!b||run)return;
   const i=+b.closest('.clip').dataset.i,c=S.clips[i],a=b.dataset.a;if(!c)return;S.cardPrev=false;
