@@ -214,6 +214,7 @@ body.running .prog{display:block}
         <button id="add" class="pri">הוסף קטע</button>
         <button id="quick" title="Q · 6 שניות לפני ו-4 אחרי הרגע">קטע מהיר</button>
       </div>
+      <select id="vrate" title="מהירות צפייה (לא משפיע על הייצוא)" style="width:auto;min-height:40px"><option value="0.25">צפייה ×0.25</option><option value="0.5">צפייה ×0.5</option><option value="1" selected>צפייה ×1</option><option value="2">צפייה ×2</option><option value="3">צפייה ×3</option><option value="5">צפייה ×5</option></select>
       <span class="tc" id="tc">0:00.0 / 0:00.0</span>
     </div>
   </main>
@@ -251,7 +252,7 @@ body.running .prog{display:block}
           <div class="bh"><b id="bn">0 קטעים נבחרים</b></div>
           <label class="f">כיתוב לכל הנבחרים (Enter = שורה חדשה)<textarea id="bcap" rows="2" placeholder="ריק = בלי שינוי"></textarea></label>
           <div class="g2">
-            <label class="f">מהירות<select id="bspd"><option value="">בלי שינוי</option><option value="1">רגילה</option><option value="0.75">0.75</option><option value="0.5">0.5</option><option value="0.25">0.25</option></select></label>
+            <label class="f">מהירות<select id="bspd"><option value="">בלי שינוי</option><option value="0.1">×0.1</option><option value="0.25">×0.25</option><option value="0.5">×0.5</option><option value="0.75">×0.75</option><option value="1">×1 רגילה</option><option value="1.25">×1.25</option><option value="1.5">×1.5</option><option value="2">×2</option><option value="3">×3</option><option value="4">×4</option><option value="5">×5</option></select></label>
             <label class="f">שם שחקן<input type="text" id="bname" placeholder="בלי שינוי"></label>
           </div>
           <div class="g2">
@@ -693,7 +694,9 @@ requestAnimationFrame(loop);
 
 /* ---------- transport ---------- */
 const seekBy=d=>{v.currentTime=Math.min(Math.max(0,v.currentTime+d),v.duration||0)};
-const togglePlay=()=>{if(!v.src||run)return;if(frzTimer){clearTimeout(frzTimer);frzTimer=null;prevT=v.currentTime}v.paused?v.play().catch(()=>{}):v.pause()};
+const SPEEDS=[[0.1,'×0.1 איטי מאוד'],[0.25,'×0.25'],[0.5,'×0.5 הילוך איטי'],[0.75,'×0.75'],[1,'×1 רגילה'],[1.25,'×1.25'],[1.5,'×1.5'],[2,'×2'],[3,'×3'],[4,'×4'],[5,'×5 מהיר מאוד']];
+$('#vrate').onchange=()=>{if(!run)v.playbackRate=+$('#vrate').value||1};
+const togglePlay=()=>{if(!v.src||run)return;v.playbackRate=+$('#vrate').value||1;if(frzTimer){clearTimeout(frzTimer);frzTimer=null;prevT=v.currentTime}v.paused?v.play().catch(()=>{}):v.pause()};
 $('#play').onclick=togglePlay;
 $('#b5').onclick=()=>seekBy(-5);$('#f5').onclick=()=>seekBy(5);
 $('#pf').onclick=()=>{v.pause();seekBy(-FR)};$('#nf').onclick=()=>{v.pause();seekBy(FR)};
@@ -742,12 +745,12 @@ function marksUI(){
    +(S.inT!=null?`<b style="left:${S.inT/d*100}%"></b>`:'')+(S.outT!=null?`<b class="o" style="left:${S.outT/d*100}%"></b>`:'');
 }
 function thumb(){try{const c=document.createElement('canvas');c.width=192;c.height=Math.round(192*cv.height/cv.width)||108;c.getContext('2d').drawImage(v,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}catch(e){return null}}
-const flags=c=>[c.spot?'שחקן מסומן':'',(c.arrows||[]).length?c.arrows.length+' חיצים':'',c.cf?'הקפאה':'',c.speed!=1?'איטי':''].filter(Boolean).join(' · ');
+const flags=c=>[c.spot?'שחקן מסומן':'',(c.arrows||[]).length?c.arrows.length+' חיצים':'',c.cf?'הקפאה':'',c.speed!=1?(c.speed<1?'איטי ×':'מהיר ×')+c.speed:''].filter(Boolean).join(' · ');
 function optHTML(c,i){
   const L=(c.b-c.a).toFixed(1),T=S.ctab,tab=(k,l,col)=>`<button data-a="ctab" data-v="${k}" class="${T===k?'on':''}" style="--c:${col}">${l}</button>`;
   let body='';
   if(T==='gen')body=`
-   <label class="f">מהירות<select data-f="speed">${[[1,'רגילה'],[.75,'0.75 איטי'],[.5,'0.5 הילוך איטי'],[.25,'0.25 איטי מאוד']].map(([q,l])=>`<option value="${q}" ${+c.speed===q?'selected':''}>${l}</option>`).join('')}</select></label>
+   <label class="f">מהירות<select data-f="speed">${SPEEDS.map(([q,l])=>`<option value="${q}" ${+c.speed===q?'selected':''}>${l}</option>`).join('')}</select></label>
    <div class="bar" style="margin-top:0"><button data-a="seta">התחלה = עכשיו</button><button data-a="setb">סוף = עכשיו</button></div>
    <p class="note">אורך הקטע ${L} שנ׳. את האפקטים (כיתוב, סימון, חיצים) עורכים בלשוניות למעלה, ואת הזמנים שלהם אפשר לקצר ולהאריך בפסים הצבעוניים מתחת לציר הזמן.</p>`;
   else if(T==='cap')body=`
@@ -1190,7 +1193,7 @@ async function playSeq(list,record,withIntro=true){
       v.pause();
     }
   }finally{
-    clearInterval(pg);frameFn=null;capTrack=null;v.pause();v.playbackRate=1;run=null;
+    clearInterval(pg);frameFn=null;capTrack=null;v.pause();v.playbackRate=+$('#vrate').value||1;run=null;
     document.body.classList.remove('running');$('#pg').style.width='0';
   }
   if(rec){
@@ -1242,7 +1245,7 @@ function sanitizeClip(c){
   if(!c||typeof c!=='object')return null;const a=num(c.a),b=num(c.b);if(!(b>a))return null;
   const sp=c.spot&&typeof c.spot==='object'?{x:num(c.spot.x,.5),y:num(c.spot.y,.5),r:num(c.spot.r,.05),t:num(c.spot.t,a),ax:c.spot.ax==null?null:num(c.spot.ax),ay:c.spot.ay==null?null:num(c.spot.ay),follow:!!c.spot.follow,fz:c.spot.fz!==false,s0:c.spot.s0==null?null:num(c.spot.s0),s1:c.spot.s1==null?null:num(c.spot.s1),style:['circle','ring','both'].includes(c.spot.style)?c.spot.style:'circle',color:/^#[0-9a-f]{6}$/i.test(c.spot.color)?c.spot.color:'#ffc61a',ro:c.spot.ro==null?undefined:Math.min(1.6,Math.max(.3,num(c.spot.ro,.95))),...(Array.isArray(c.spot.track)?{track:c.spot.track.filter(q=>Array.isArray(q)&&q.length===3).slice(0,5000).map(q=>[num(q[0]),num(q[1]),num(q[2])])}:{})}:null;
   const st=c.st&&typeof c.st==='object'?{...S.cst,...c.st}:undefined;
-  const o={a,b,speed:[1,.75,.5,.25].includes(+c.speed)?+c.speed:1,cap:String(c.cap||''),name:String(c.name||''),spot:sp,th:isImg(c.th)?c.th:null,
+  const o={a,b,speed:SPEEDS.some(q=>q[0]===+c.speed)?+c.speed:1,cap:String(c.cap||''),name:String(c.name||''),spot:sp,th:isImg(c.th)?c.th:null,
     src:typeof c.src==='string'?c.src:undefined,c0:num(c.c0),c1:c.c1==null?null:num(c.c1),cx:c.cx==null?null:num(c.cx),cy:c.cy==null?null:num(c.cy),cf:!!c.cf,cfd:num(c.cfd,3),chk:false};
   if(Array.isArray(c.arrows))o.arrows=c.arrows.filter(a=>a&&typeof a==='object').map(a=>({x1:num(a.x1),y1:num(a.y1),x2:num(a.x2),y2:num(a.y2),type:ATYPES[a.type]?a.type:'pass',color:/^#[0-9a-f]{6}$/i.test(a.color)?a.color:'#ffc61a',w:[3,5,8].includes(+a.w)?+a.w:5,curve:Math.max(-1,Math.min(1,num(a.curve))),t0:num(a.t0),t1:a.t1==null?null:num(a.t1),fz:a.fz!==false,anim:a.anim!==false}));
   if(c.afd!=null)o.afd=num(c.afd,3);
