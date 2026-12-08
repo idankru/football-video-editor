@@ -64,8 +64,8 @@ body.has .empty-stage{display:none}
 body:not(.has) canvas#cv{display:none}
 .hint{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.75);color:#fff;font-size:14px;padding:6px 12px;border-radius:8px;display:none}
 body.spot .hint{display:block}
-.fsbtn{position:absolute;top:10px;left:10px;z-index:3;min-height:38px;padding:0 12px;background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.25);font-size:14px;gap:6px}
-.fsbtn:hover{background:rgba(0,0,0,.8);border-color:#fff}
+.fsbtn{position:absolute;bottom:10px;left:10px;opacity:.75;z-index:3;min-height:38px;padding:0 12px;background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.25);font-size:14px;gap:6px}
+.fsbtn:hover{background:rgba(0,0,0,.8);border-color:#fff;opacity:1}
 body:not(.has) .fsbtn{display:none}
 .fsbar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:3;display:none;flex-direction:column;gap:6px;max-width:96%;align-items:center;background:rgba(0,0,0,.65);border-radius:12px;padding:8px 10px;color:#fff;transition:opacity .3s}
 .fsbar button{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.25)}
@@ -249,13 +249,14 @@ body.running .prog{display:block}
     <div class="tlw"><input id="tl" type="range" min="0" max="1" step="0.04" value="0" aria-label="ציר זמן"></div>
     <div id="marks" class="track" aria-label="הקטעים על ציר הזמן"></div>
     <div id="fx" class="fx" hidden></div>
-    <div class="striphead"><h2>קטעים <span class="n" id="cnt">0</span></h2><span class="note">לחיצה = אפשרויות · Ctrl+לחיצה = בחירת כמה · Shift = טווח · גרירה = שינוי סדר</span><button id="sortt">סדר לפי זמן</button><label class="btn">+ הוסף סרטונים<input id="fileadd" type="file" accept="video/*" multiple hidden></label></div>
+    <div class="striphead"><h2>קטעים <span class="n" id="cnt">0</span></h2><span class="note">לחיצה = אפשרויות · Ctrl+לחיצה = בחירת כמה · Shift = טווח · גרירה = שינוי סדר</span><button id="sortt">סדר לפי זמן</button><button id="golist">+ רשימת זמנים</button><label class="btn">+ הוסף סרטונים<input id="fileadd" type="file" accept="video/*" multiple hidden></label></div>
     <div id="strip" class="strip"></div>
   </section>
 
   <aside class="side">
     <nav class="rail" aria-label="לוחות">
       <button data-tab="clip" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>קטע</button>
+      <button data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/></svg>רשימת זמנים</button>
       <button data-tab="multi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="13" height="13" rx="2"/><path d="M8 21h11a2 2 0 0 0 2-2V8"/><path d="m7 9.5 2 2 4-4"/></svg>בחירה<span class="badge" id="mbadge" hidden></span></button>
       <button data-tab="style"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></svg>כיתוב</button>
       <button data-tab="score"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M12 6v12M6 11h2M16 11h2M6 14h2M16 14h2"/></svg>לוח תוצאות</button>
@@ -267,6 +268,21 @@ body.running .prog{display:block}
       <div class="pane" data-pane="clip">
         <div class="optempty" id="optempty">בחר קטע ברצועה למטה, או צור קטע חדש עם "קטע מהיר", כדי לערוך כיתוב, סימון שחקן, חיצים והקפאה.</div>
         <div id="opt"></div>
+      </div>
+
+      <div class="pane" data-pane="list" hidden>
+        <h2>חיתוך לפי רשימת זמנים</h2>
+        <p class="lead">כתוב או הדבק שורה לכל קטע: התחלה, סוף ואחריהם כותרת (לא חובה). העורך יחתוך את כל הקטעים לבד.</p>
+        <textarea id="tlist" rows="8" dir="rtl" placeholder="13:44 - 15:55 בילד אפ שלנו&#10;22:10 - 22:40 לחץ גבוה אחרי איבוד&#10;31:05 עד 31:30 מצב נייח – קרן"></textarea>
+        <p class="note" style="margin:4px 0 10px">אפשר 13:44 או 13.44, ושעות כמו 1:05:30. בין ההתחלה לסוף: מקף או "עד".</p>
+        <label class="f">הזמנים הם לפי
+          <select id="tlbase"><option value="video">הזמן בסרטון (כמו בנגן)</option><option value="match">שעון המשחק (לפי שריקת הפתיחה)</option></select>
+        </label>
+        <p class="note" id="tlbasenote" style="margin:0 0 8px"></p>
+        <label class="f" id="tlsrcw" hidden>לאיזה סרטון<select id="tlsrc"></select></label>
+        <label class="chk"><input type="checkbox" id="tlcap" checked> הכותרת נכנסת ככיתוב על הקטע</label>
+        <div class="bar"><button id="tlgo" class="pri">צור קטעים</button><button id="tlclear">נקה</button></div>
+        <div id="tlres" class="note"></div>
       </div>
 
       <div class="pane" data-pane="multi" hidden>
@@ -1395,6 +1411,40 @@ $('#fsrate').onchange=e=>{$('#vrate').value=e.target.value;$('#vrate').onchange(
 function fsMark(){const el=$('#fsmark');if(!el)return;el.textContent=[S.inT!=null?'התחלה '+fmt(S.inT):'',S.outT!=null?'סוף '+fmt(S.outT):''].filter(Boolean).join(' · ')}$('#fsf5').onclick=e=>{e.stopPropagation();seekBy(5)};
 let idleT;function idleKick(){document.body.classList.remove('idle');clearTimeout(idleT);if(isFs()&&!v.paused)idleT=setTimeout(()=>document.body.classList.add('idle'),2500)}
 scrEl.addEventListener('pointermove',idleKick);v.addEventListener('play',idleKick);v.addEventListener('pause',idleKick);
+
+/* ---------- clips from a list of times ---------- */
+function parseT(t){t=String(t).trim().replace(/[.,]/g,':');if(!/^\d{1,3}(:\d{1,2}){0,2}$/.test(t))return null;const p=t.split(':').map(Number);
+  if(p.length===1)return p[0]*60;if(p.length===2)return p[0]*60+p[1];return p[0]*3600+p[1]*60+p[2]}
+const TL_RE=/^\s*(\d{1,3}(?:[:.,]\d{1,2}){0,2})\s*(?:-|–|—|עד|to|>|→)\s*(\d{1,3}(?:[:.,]\d{1,2}){0,2})\s*[-–—:|,]?\s*(.*)$/i;
+function tlNote(){
+  const m=$('#tlbase').value==='match',k=S.sb.kick;
+  $('#tlbasenote').textContent=m?(k==null?'כדי לעבוד לפי שעון המשחק, קבע קודם את שריקת הפתיחה בלוח "לוח תוצאות". עד אז הזמנים ייחשבו לפי הסרטון.':'שריקת הפתיחה ב־'+fmt(k)+' בסרטון'+(S.sb.off?', והשעון מתחיל מ־'+S.sb.off+':00':'')+'. כך 13:44 במשחק = '+fmt(k+13*60+44-(S.sb.off||0)*60)+' בסרטון.'):'הזמנים יילקחו בדיוק כמו שהם מופיעים בנגן.';
+  const w=$('#tlsrcw');w.hidden=SRC.length<2;if(SRC.length>1)$('#tlsrc').innerHTML=SRC.map((x,i)=>`<option value="${i}" ${x.id===cur?'selected':''}>${i+1}. ${esc(x.name)}</option>`).join('');
+}
+$('#tlbase').onchange=tlNote;
+$('#golist').onclick=()=>{showTab('list');tlNote();$('#tlist').focus()};
+document.querySelector('.rail [data-tab="list"]').addEventListener('click',tlNote);
+$('#tlclear').onclick=()=>{$('#tlist').value='';$('#tlres').textContent=''};
+$('#tlgo').onclick=async()=>{
+  if(!SRC.length)return toast('בחר קודם סרטון');if(run)return;
+  const lines=$('#tlist').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);if(!lines.length)return toast('כתוב לפחות שורה אחת');
+  const src=SRC.length>1?SRC[+$('#tlsrc').value||0]:SRC[0];await useSource(src.id);v.pause();
+  const match=$('#tlbase').value==='match'&&S.sb.kick!=null,toVid=t=>match?S.sb.kick+t-(S.sb.off||0)*60:t,dur=src.dur||v.duration||0;
+  const bad=[],made=[];
+  lines.forEach((l,n)=>{const m=l.match(TL_RE);if(!m){bad.push(n+1);return}
+    let a=parseT(m[1]),b=parseT(m[2]);if(a==null||b==null){bad.push(n+1);return}
+    a=toVid(a);b=toVid(b);if(b<=a){bad.push(n+1);return}
+    a=Math.max(0,a);b=Math.min(dur,b);if(b-a<.3){bad.push(n+1);return}
+    const title=(m[3]||'').trim();
+    const c={a,b,speed:1,cap:$('#tlcap').checked?title:'',name:'',spot:null,th:null,src:src.id};if(!$('#tlcap').checked&&title)c.name=title;
+    S.clips.push(c);made.push(c)});
+  save();clipsUI();
+  $('#tlres').textContent='נוצרו '+made.length+' קטעים'+(bad.length?'. שורות שלא הבנתי: '+bad.join(', ')+' (צריך התחלה, מקף, סוף)':'.');
+  if(!made.length)return;
+  toast('נוצרו '+made.length+' קטעים. מכין תמונות ממוזערות…');
+  for(const c of made){await seek(Math.min(c.b-.05,c.a+Math.min(1,(c.b-c.a)/2)));await wait(40);c.th=thumb()}
+  save();clipsUI();toast('נוצרו '+made.length+' קטעים מהרשימה');
+};
 
 function ui(){clipsUI();formUI()}
 ui();
