@@ -70,6 +70,12 @@ body:not(.has) .fsbtn{display:none}
 .fsbar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:3;display:none;flex-direction:column;gap:6px;max-width:96%;align-items:center;background:rgba(0,0,0,.65);border-radius:12px;padding:8px 10px;color:#fff;transition:opacity .3s}
 .fsbar button{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.25)}
 .fsbar #fsplay{background:var(--acc);color:#1a1400;border-color:var(--acc);font-weight:700;min-width:80px}
+.tlrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:8px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--panel2)}
+.tlrow.bad{border-color:var(--rec);box-shadow:0 0 0 1px var(--rec)}
+.tlrow .tt{grid-column:1 / -1;display:flex;gap:6px}.tlrow .tt input{flex:1}
+.tlrow .tm{display:flex;gap:4px;align-items:center}.tlrow .tm input{direction:ltr;text-align:center;font-variant-numeric:tabular-nums}
+.tlrow .tm button,.tlrow .tt button{min-height:40px;padding:0 9px;flex:none}
+.tlrow .lbl{font-size:12px;color:var(--mute);grid-column:auto}
 .fsrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
 .fsbar select{width:auto;min-height:40px;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.25)}.fsbar select option{color:#000}
 .fsbar .fsadd{background:var(--acc);color:#1a1400;border-color:var(--acc);font-weight:700}
@@ -272,9 +278,18 @@ body.running .prog{display:block}
 
       <div class="pane" data-pane="list" hidden>
         <h2>חיתוך לפי רשימת זמנים</h2>
-        <p class="lead">כתוב או הדבק שורה לכל קטע: התחלה, סוף ואחריהם כותרת (לא חובה). העורך יחתוך את כל הקטעים לבד.</p>
+        <p class="lead">העורך חותך את כל הקטעים לבד, לפי זמני התחלה וסוף, ומוסיף לכל קטע כותרת.</p>
+        <div class="seg" id="tlmode"><button data-m="form" class="on">טופס</button><button data-m="paste">הדבקת רשימה</button></div>
+        <div id="tlformw">
+          <div id="tlform"></div>
+          <div class="bar" style="margin-top:6px"><button id="tladd">+ הוסף שורה</button><button id="tlfromclips" title="שורה חדשה מהסימון של התחלה וסוף בנגן">+ מהסימון בנגן</button></div>
+          <p class="note" style="margin:6px 0 10px">⏱ לוקח את הזמן הנוכחי מהנגן. הכותרת: בחר מהתפריט (תרחישים מוכרים וכותרות שכבר השתמשת בהן) או כתוב חדשה.</p>
+          <datalist id="tltitles"></datalist>
+        </div>
+        <div id="tlpastew" hidden>
         <textarea id="tlist" rows="8" dir="rtl" placeholder="13:44 - 15:55 בילד אפ שלנו&#10;22:10 - 22:40 לחץ גבוה אחרי איבוד&#10;31:05 עד 31:30 מצב נייח – קרן"></textarea>
-        <p class="note" style="margin:4px 0 10px">אפשר 13:44 או 13.44, ושעות כמו 1:05:30. בין ההתחלה לסוף: מקף או "עד".</p>
+        <p class="note" style="margin:4px 0 10px">שורה לכל קטע: התחלה, מקף או "עד", סוף, ואחריהם כותרת. אפשר 13:44 או 13.44, ושעות כמו 1:05:30.</p>
+        </div>
         <label class="f">הזמנים הם לפי
           <select id="tlbase"><option value="video">הזמן בסרטון (כמו בנגן)</option><option value="match">שעון המשחק (לפי שריקת הפתיחה)</option></select>
         </label>
@@ -1425,25 +1440,62 @@ $('#tlbase').onchange=tlNote;
 $('#golist').onclick=()=>{showTab('list');tlNote();$('#tlist').focus()};
 document.querySelector('.rail [data-tab="list"]').addEventListener('click',tlNote);
 $('#tlclear').onclick=()=>{$('#tlist').value='';$('#tlres').textContent=''};
-$('#tlgo').onclick=async()=>{
-  if(!SRC.length)return toast('בחר קודם סרטון');if(run)return;
-  const lines=$('#tlist').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);if(!lines.length)return toast('כתוב לפחות שורה אחת');
+const PRESET_TITLES=['בילד אפ שלנו','יציאה מלחץ','לחץ גבוה','לחץ נגדי אחרי איבוד','מעבר להתקפה','מעבר להגנה','התקפה מתפרצת','הגנה מאורגנת','מיקום קו ההגנה','סגירת רוחב','הרמה לרחבה','חדירה באגף','בעיטה לשער','הזדמנות','שער','איבוד כדור','זכייה בכדור','דו-קרב','מצב נייח – קרן','מצב נייח – בעיטה חופשית','הגנה על קרן','הגנה על בעיטה חופשית','חוץ'];
+let tlRows=[],tlMode='form';
+try{const g=JSON.parse(localStorage.getItem('fve:tlrows')||'null');if(Array.isArray(g))tlRows=g.filter(x=>x&&typeof x==='object').map(x=>({s:String(x.s||''),e:String(x.e||''),t:String(x.t||'')}))}catch(e){}
+if(!tlRows.length)tlRows=[{s:'',e:'',t:''}];
+const saveRows=()=>{try{localStorage.setItem('fve:tlrows',JSON.stringify(tlRows))}catch(e){}};
+function knownTitles(){let hist=[];try{hist=JSON.parse(localStorage.getItem('fve:titles')||'[]')}catch(e){}
+  const fromClips=S.clips.map(c=>(c.cap||'').split('\n')[0].trim()).filter(Boolean);
+  return [...new Set([...hist,...fromClips,...PRESET_TITLES])].slice(0,200)}
+function rememberTitles(ts){let hist=[];try{hist=JSON.parse(localStorage.getItem('fve:titles')||'[]')}catch(e){}
+  hist=[...new Set([...ts.filter(Boolean),...hist])].slice(0,150);try{localStorage.setItem('fve:titles',JSON.stringify(hist))}catch(e){}}
+const fmtT=t=>{t=Math.max(0,Math.round(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s2=t%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s2).padStart(2,'0')};
+const nowInBase=()=>{const t=v.currentTime;return $('#tlbase').value==='match'&&S.sb.kick!=null?t-S.sb.kick+(S.sb.off||0)*60:t};
+function renderTl(bad=[]){
+  $('#tltitles').innerHTML=knownTitles().map(t=>`<option value="${esc(t)}"></option>`).join('');
+  $('#tlform').innerHTML=tlRows.map((r2,k)=>`<div class="tlrow ${bad.includes(k)?'bad':''}" data-r="${k}">
+    <span class="lbl">התחלה</span><span class="lbl">סוף</span>
+    <div class="tm"><input type="text" inputmode="numeric" data-tf="s" value="${esc(r2.s)}" placeholder="13:44" aria-label="התחלה שורה ${k+1}"><button data-tn="s" title="הזמן הנוכחי בנגן">⏱</button></div>
+    <div class="tm"><input type="text" inputmode="numeric" data-tf="e" value="${esc(r2.e)}" placeholder="15:55" aria-label="סוף שורה ${k+1}"><button data-tn="e" title="הזמן הנוכחי בנגן">⏱</button></div>
+    <div class="tt"><input type="text" list="tltitles" data-tf="t" value="${esc(r2.t)}" placeholder="כותרת – בחר מהתפריט או כתוב" aria-label="כותרת שורה ${k+1}"><button data-tdel title="מחק שורה" aria-label="מחק שורה ${k+1}">✕</button></div>
+  </div>`).join('');
+}
+$('#tlform').addEventListener('input',e=>{const f=e.target.dataset.tf;if(!f)return;const k=+e.target.closest('.tlrow').dataset.r;tlRows[k][f]=e.target.value;saveRows()});
+$('#tlform').addEventListener('click',e=>{const row=e.target.closest('.tlrow');if(!row)return;const k=+row.dataset.r;
+  const n=e.target.closest('[data-tn]');if(n){if(!SRC.length)return toast('בחר קודם סרטון');tlRows[k][n.dataset.tn]=fmtT(nowInBase());saveRows();renderTl();return}
+  if(e.target.closest('[data-tdel]')){tlRows.splice(k,1);if(!tlRows.length)tlRows=[{s:'',e:'',t:''}];saveRows();renderTl()}});
+$('#tladd').onclick=()=>{const last=tlRows[tlRows.length-1];tlRows.push({s:'',e:'',t:''});saveRows();renderTl();const ins=$('#tlform').querySelectorAll('.tlrow:last-child input');if(ins[0])ins[0].focus()};
+$('#tlfromclips').onclick=()=>{if(S.inT==null||S.outT==null)return toast('סמן קודם התחלה וסוף בנגן (I ו-O)');const toB=t=>$('#tlbase').value==='match'&&S.sb.kick!=null?t-S.sb.kick+(S.sb.off||0)*60:t;
+  const empty=tlRows.findIndex(x=>!x.s&&!x.e&&!x.t),row={s:fmtT(toB(S.inT)),e:fmtT(toB(S.outT)),t:''};if(empty>=0)tlRows[empty]=row;else tlRows.push(row);S.inT=S.outT=null;marksUI();saveRows();renderTl()};
+$('#tlmode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;tlMode=b.dataset.m;$('#tlmode').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('#tlformw').hidden=tlMode!=='form';$('#tlpastew').hidden=tlMode!=='paste'};
+document.querySelector('.rail [data-tab="list"]').addEventListener('click',()=>renderTl());
+$('#golist').addEventListener('click',()=>renderTl());
+async function createFromRows(rows){
+  if(!SRC.length){toast('בחר קודם סרטון');return null}if(run)return null;
   const src=SRC.length>1?SRC[+$('#tlsrc').value||0]:SRC[0];await useSource(src.id);v.pause();
   const match=$('#tlbase').value==='match'&&S.sb.kick!=null,toVid=t=>match?S.sb.kick+t-(S.sb.off||0)*60:t,dur=src.dur||v.duration||0;
   const bad=[],made=[];
-  lines.forEach((l,n)=>{const m=l.match(TL_RE);if(!m){bad.push(n+1);return}
-    let a=parseT(m[1]),b=parseT(m[2]);if(a==null||b==null){bad.push(n+1);return}
-    a=toVid(a);b=toVid(b);if(b<=a){bad.push(n+1);return}
-    a=Math.max(0,a);b=Math.min(dur,b);if(b-a<.3){bad.push(n+1);return}
-    const title=(m[3]||'').trim();
-    const c={a,b,speed:1,cap:$('#tlcap').checked?title:'',name:'',spot:null,th:null,src:src.id};if(!$('#tlcap').checked&&title)c.name=title;
+  rows.forEach((r2,n)=>{let a=parseT(r2.s),b=parseT(r2.e);if(a==null||b==null){bad.push(n);return}
+    a=toVid(a);b=toVid(b);if(b<=a){bad.push(n);return}a=Math.max(0,a);b=Math.min(dur,b);if(b-a<.3){bad.push(n);return}
+    const title=(r2.t||'').trim(),c={a,b,speed:1,cap:$('#tlcap').checked?title:'',name:'',spot:null,th:null,src:src.id};if(!$('#tlcap').checked&&title)c.name=title;
     S.clips.push(c);made.push(c)});
-  save();clipsUI();
-  $('#tlres').textContent='נוצרו '+made.length+' קטעים'+(bad.length?'. שורות שלא הבנתי: '+bad.join(', ')+' (צריך התחלה, מקף, סוף)':'.');
-  if(!made.length)return;
-  toast('נוצרו '+made.length+' קטעים. מכין תמונות ממוזערות…');
-  for(const c of made){await seek(Math.min(c.b-.05,c.a+Math.min(1,(c.b-c.a)/2)));await wait(40);c.th=thumb()}
-  save();clipsUI();toast('נוצרו '+made.length+' קטעים מהרשימה');
+  rememberTitles(rows.map(r2=>(r2.t||'').trim()));save();clipsUI();
+  if(made.length){toast('נוצרו '+made.length+' קטעים. מכין תמונות ממוזערות…');for(const c of made){await seek(Math.min(c.b-.05,c.a+Math.min(1,(c.b-c.a)/2)));await wait(40);c.th=thumb()}save();clipsUI();toast('נוצרו '+made.length+' קטעים')}
+  return{made,bad};
+}
+$('#tlgo').onclick=async()=>{
+  if(tlMode==='form'){
+    const rows=tlRows.map((r2,k)=>({...r2,k})).filter(r2=>r2.s||r2.e||r2.t);if(!rows.length)return toast('מלא לפחות שורה אחת');
+    const res=await createFromRows(rows);if(!res)return;const badK=res.bad.map(n=>rows[n].k);
+    $('#tlres').textContent='נוצרו '+res.made.length+' קטעים'+(badK.length?'. שורות לא תקינות מסומנות באדום (צריך התחלה וסוף, והסוף אחרי ההתחלה).':'.');
+    if(res.made.length&&!badK.length){tlRows=[{s:'',e:'',t:''}];saveRows()}else if(res.made.length){tlRows=tlRows.filter((_,k)=>badK.includes(k));saveRows()}
+    renderTl(badK.length?tlRows.map((_,k)=>k):[]);return;
+  }
+  const lines=$('#tlist').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);if(!lines.length)return toast('כתוב לפחות שורה אחת');
+  const rows=[],skip=[];lines.forEach((l,n)=>{const m=l.match(TL_RE);if(!m){skip.push(n+1);return}rows.push({s:m[1],e:m[2],t:m[3],n:n+1})});
+  const res=await createFromRows(rows);if(!res)return;const bad=[...skip,...res.bad.map(k=>rows[k].n)].sort((x,y)=>x-y);
+  $('#tlres').textContent='נוצרו '+res.made.length+' קטעים'+(bad.length?'. שורות שלא הבנתי: '+bad.join(', ')+' (צריך התחלה, מקף, סוף)':'.');
 };
 
 function ui(){clipsUI();formUI()}
