@@ -105,6 +105,8 @@ body.running .norun{opacity:.4;pointer-events:none}
 .strip{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 4px;scroll-snap-type:x proximity}
 .chip{flex:none;width:136px;position:relative;border:2px solid var(--line);border-radius:10px;background:var(--panel);scroll-snap-align:start;overflow:hidden}
 .chip.on{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 45%,transparent)}
+.chip.ob::before,.chip.oa::after{content:"";position:absolute;inset-block:0;width:5px;background:#3fa7ff;z-index:3;border-radius:3px}
+.chip.ob::before{inset-inline-start:0}.chip.oa::after{inset-inline-end:0}
 .chip.picked{border-style:dashed;border-color:var(--ink)}.chip.drag{opacity:.4}.chip.over{outline:3px solid #3fa7ff}
 .chip>.ck{position:absolute;top:5px;right:5px;z-index:2;margin:0;width:20px;height:20px;accent-color:var(--pitch)}
 .chip .cb{all:unset;display:block;width:100%;cursor:pointer;box-sizing:border-box}
@@ -242,7 +244,7 @@ body.running .prog{display:block}
     <div class="tlw"><input id="tl" type="range" min="0" max="1" step="0.04" value="0" aria-label="ציר זמן"></div>
     <div id="marks" class="track" aria-label="הקטעים על ציר הזמן"></div>
     <div id="fx" class="fx" hidden></div>
-    <div class="striphead"><h2>קטעים <span class="n" id="cnt">0</span></h2><span class="note">לחץ על קטע לאפשרויות · גרור לשינוי סדר</span><button id="sortt">סדר לפי זמן</button><label class="btn">+ הוסף סרטונים<input id="fileadd" type="file" accept="video/*" multiple hidden></label></div>
+    <div class="striphead"><h2>קטעים <span class="n" id="cnt">0</span></h2><span class="note">לחיצה = אפשרויות · Ctrl+לחיצה = בחירת כמה · Shift = טווח · גרירה = שינוי סדר</span><button id="sortt">סדר לפי זמן</button><label class="btn">+ הוסף סרטונים<input id="fileadd" type="file" accept="video/*" multiple hidden></label></div>
     <div id="strip" class="strip"></div>
   </section>
 
@@ -917,17 +919,40 @@ async function selectClip(i,seekTo=true){
 function moveClip(from,to){if(from===to||to<0||to>=S.clips.length)return;const cur=S.clips[S.sel];const[c]=S.clips.splice(from,1);S.clips.splice(to,0,c);S.sel=cur?S.clips.indexOf(cur):-1;save();clipsUI()}
 $('#marks').onclick=e=>{const m=e.target.closest('[data-m]');if(m&&!run)selectClip(+m.dataset.m)};
 $('#sortt').onclick=()=>{if(run)return;const cur=S.clips[S.sel];S.clips.sort((x,y)=>x.a-y.a);S.sel=cur?S.clips.indexOf(cur):-1;save();clipsUI();toast('הקטעים סודרו לפי הזמן במשחק')};
-let dragI=null;
+let drag=null,lastPick=-1;
 const strip=$('#strip');
-strip.addEventListener('dragstart',e=>{const ch=e.target.closest('.chip');if(!ch||run)return;dragI=+ch.dataset.i;ch.classList.add('drag');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',String(dragI))}catch(_){}});
-strip.addEventListener('dragover',e=>{const ch=e.target.closest('.chip');if(dragI==null||!ch)return;e.preventDefault();strip.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));ch.classList.add('over')});
-strip.addEventListener('drop',e=>{const ch=e.target.closest('.chip');if(dragI==null||!ch)return;e.preventDefault();const f=dragI;dragI=null;moveClip(f,+ch.dataset.i)});
-strip.addEventListener('dragend',()=>{dragI=null;clipsUI()});
+const isRTL=()=>getComputedStyle(strip).direction==='rtl';
+function moveGroup(group,T,before){
+  const cur=S.clips[S.sel],rest=S.clips.filter(c=>!group.includes(c));let k=rest.indexOf(T);if(k<0)return;
+  if(!before)k++;rest.splice(k,0,...group);S.clips=rest;S.sel=cur?S.clips.indexOf(cur):-1;save();clipsUI();
+  toast(group.length>1?'הוזזו '+group.length+' קטעים':'הקטע הוזז');
+}
+const clearOver=()=>strip.querySelectorAll('.ob,.oa').forEach(x=>x.classList.remove('ob','oa'));
+strip.addEventListener('dragstart',e=>{
+  const ch=e.target.closest('.chip');if(!ch||run)return;const c=S.clips[+ch.dataset.i];
+  const picked=S.clips.filter(x=>x.chk),group=c.chk&&picked.length>1?picked:[c];
+  drag={group};strip.querySelectorAll('.chip').forEach(x=>{if(group.includes(S.clips[+x.dataset.i]))x.classList.add('drag')});
+  e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',String(group.length))}catch(_){}
+});
+strip.addEventListener('dragover',e=>{
+  const ch=e.target.closest('.chip');if(!drag||!ch)return;e.preventDefault();clearOver();
+  const T=S.clips[+ch.dataset.i];if(drag.group.includes(T))return;
+  const r2=ch.getBoundingClientRect(),right=e.clientX>r2.left+r2.width/2,before=isRTL()?right:!right;ch.classList.add(before?'ob':'oa');
+});
+strip.addEventListener('drop',e=>{
+  const ch=e.target.closest('.chip');if(!drag||!ch)return;e.preventDefault();
+  const T=S.clips[+ch.dataset.i],g=drag.group;drag=null;clearOver();if(g.includes(T)){clipsUI();return}
+  const r2=ch.getBoundingClientRect(),right=e.clientX>r2.left+r2.width/2,before=isRTL()?right:!right;moveGroup(g,T,before);
+});
+strip.addEventListener('dragend',()=>{drag=null;clearOver();clipsUI()});
 $('#clipzone').onclick=e=>{
   const b=e.target.closest('[data-a]');if(!b||run)return;
   const i=+b.closest('.clip').dataset.i,c=S.clips[i],a=b.dataset.a;if(!c)return;S.cardPrev=false;
-  if(a==='chk'){c.chk=b.checked;save();clipsUI();return}
-  if(a==='sel'){selectClip(i);return}
+  if(a==='chk'){c.chk=b.checked;lastPick=i;save();clipsUI();return}
+  if(a==='sel'){
+    if(e.ctrlKey||e.metaKey){c.chk=!c.chk;lastPick=i;save();clipsUI();return}
+    if(e.shiftKey&&lastPick>=0){const[x,y]=[Math.min(lastPick,i),Math.max(lastPick,i)];S.clips.forEach((q,k)=>{if(k>=x&&k<=y)q.chk=true});save();clipsUI();return}
+    lastPick=i;selectClip(i);return}
   if(a==='cf'){c.cf=b.checked;if(c.cfd==null)c.cfd=3}
   else if(a==='arrmode'){S.arrMode=!S.arrMode;S.spot=S.capMode=false;v.pause();if(S.arrMode&&(v.currentTime<c.a||v.currentTime>c.b))v.currentTime=c.a}
   else if(a==='arrundo'){(c.arrows||[]).pop();S.selArr=-1}
@@ -1300,6 +1325,10 @@ $('#pload').onchange=e=>{
 addEventListener('keydown',e=>{
   if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=='range')return;
   if(e.key==='Escape'&&typeof isFs==='function'&&isFs()){toggleFs();return}
+  if(!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){
+    if(e.key==='Escape'&&S.clips.some(c=>c.chk)){S.clips.forEach(c=>c.chk=false);save();clipsUI();return}
+    if((e.ctrlKey||e.metaKey)&&(e.key==='a'||e.key==='A'||e.key==='ש')&&S.clips.length){e.preventDefault();S.clips.forEach(c=>c.chk=true);save();clipsUI();return}
+  }
   if(!v.src)return;if((e.key==='f'||e.key==='F'||e.key==='כ')&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();toggleFs();return}
   if(run)return;const k=e.key.toLowerCase();
   if(k===' '){e.preventDefault();togglePlay()}
