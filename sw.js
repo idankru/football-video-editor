@@ -1,7 +1,7 @@
 // Offline support for the football video editor.
 // Opening the app always tries the network first, so a new version is used right away;
 // without internet it falls back to the cached copy.
-const CACHE = 'fve-v5';
+const CACHE = 'fve-v6';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/favicon-32.png'];
 
