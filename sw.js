@@ -1,7 +1,7 @@
 // Offline support for the football video editor.
 // Opening the app always tries the network first, so a new version is used right away;
 // without internet it falls back to the cached copy.
-const CACHE = 'fve-v2';
+const CACHE = 'fve-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/favicon-32.png'];
 
@@ -20,7 +20,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const sameOrigin = url.origin === self.location.origin;
-  const fonts = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
+  const fonts = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname) || url.hostname === 'cdn.jsdelivr.net';
   if (!sameOrigin && !fonts) return;   // blob: video URLs and anything else go straight to the network
   if (req.mode === 'navigate') {
     e.respondWith((async () => {

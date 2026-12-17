@@ -451,7 +451,7 @@ const $=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d');
 const v=document.createElement('video');
 v.playsInline=true;v.preload='auto';v.setAttribute('playsinline','');
-v.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none';
+v.style.cssText='position:fixed;left:0;bottom:0;width:160px;height:90px;opacity:.01;pointer-events:none;z-index:-1';
 document.body.appendChild(v);
 const FR=1/25;
 let capTrack=null,lastRF=0,key=null,frameFn=null,run=null,aCtx=null,aDest=null,dl=null,resBlob=null,resExt='webm',dragTL=false,pd=null,undo=null;
@@ -725,8 +725,19 @@ function editOpts(){
   if(S.arrMode&&c&&srcOf(c)===cur){o.arr=c;o.arrAll=true}
   return o;
 }
+/* while the video plays, draw (and record) exactly once per new video frame: no repeated or skipped frames */
+let vfcOn=false,lastVF=0;
+function onVF(){
+  lastVF=performance.now();
+  if(v.readyState>=2||frameFn){render(frameFn?frameFn():S.cardPrev?{card:true,k:1}:editOpts());if(capTrack&&capTrack.requestFrame&&lastVF-lastRF>=10){try{capTrack.requestFrame()}catch(e){}lastRF=lastVF}}
+  if(!v.paused&&!v.ended)v.requestVideoFrameCallback(onVF);else vfcOn=false;
+}
+v.addEventListener('play',()=>{if(!vfcOn&&'requestVideoFrameCallback' in v){vfcOn=true;v.requestVideoFrameCallback(onVF)}});
+v.addEventListener('pause',()=>{vfcOn=false});
 function loop(){
-  if(v.readyState>=2||frameFn){render(frameFn?frameFn():S.cardPrev?{card:true,k:1}:editOpts());if(capTrack&&capTrack.requestFrame){const n=performance.now();if(n-lastRF>=1000/S.fps-4){lastRF=n;try{capTrack.requestFrame()}catch(e){}}}}
+  const vfcDriving=vfcOn&&!v.paused;
+  if(!vfcDriving&&(v.readyState>=2||frameFn)){render(frameFn?frameFn():S.cardPrev?{card:true,k:1}:editOpts());if(capTrack&&capTrack.requestFrame){const n=performance.now();if(n-lastRF>=1000/S.fps-4){lastRF=n;try{capTrack.requestFrame()}catch(e){}}}}
+  else if(vfcDriving&&performance.now()-lastVF>120&&(v.readyState>=2||frameFn)){render(frameFn?frameFn():S.cardPrev?{card:true,k:1}:editOpts())}
   if(!dragTL)$('#tl').value=v.currentTime;
   {const ft=document.getElementById('fstc');if(ft&&document.body.classList.contains('fs'))ft.textContent=fmt(v.currentTime)+' / '+fmt(v.duration)}$('#tc').textContent=fmt(v.currentTime)+' / '+fmt(v.duration);fxPlayhead();
   freezeWatch();
