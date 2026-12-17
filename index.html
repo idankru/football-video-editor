@@ -1382,11 +1382,14 @@ async function fastExport(list,withIntro=true,retry=null){
   if(!v.src||!list.length)return toast('אין קטעים. הוסף קטע קודם.');
   if(!window.VideoEncoder||!window.VideoFrame)return toast('הייצוא המהיר צריך Chrome או Edge עדכני. אפשר להשתמש בייצוא הרגיל.');
   /* choose where to save first, while the click still counts, then write straight to that file */
-  let fh=retry?retry.fh:null,ws=null;const soft=!!retry;
+  let fh=retry?retry.fh:null,ws=null;const soft=!!retry,asked=!!retry||canPick;
   if(canPick&&!retry){
     try{fh=await window.showSaveFilePicker({suggestedName:defaultName()+'.mp4',types:[{description:'סרטון MP4',accept:{'video/mp4':['.mp4']}}]})}
     catch(e){if(e&&e.name==='AbortError')return toast('הייצוא בוטל: לא נבחר מקום לשמירה');fh=null}
   }
+  if(fh){try{ws=await fh.createWritable()}catch(e){const nm=fh.name;
+    $('#expnote').textContent='לא הצלחתי לכתוב לקובץ "'+nm+'". כנראה הוא פתוח עכשיו בתוכנה אחרת (למשל LiveTag). סגור אותו שם או בחר שם אחר, ולחץ שוב על ייצוא מהיר.';
+    return toast('הקובץ '+nm+' תפוס. סגור אותו או בחר שם אחר')}}
   $('#expnote').textContent='טוען את רכיבי הייצוא המהיר…';
   try{await loadScript(MUX_URL,'Mp4Muxer');await loadScript(BOX_URL,'MP4Box')}catch(e){$('#expnote').textContent='';return toast('לא הצלחתי לטעון את רכיבי הייצוא המהיר. צריך חיבור לאינטרנט בפעם הראשונה.')}
   const W=cv.width,H=cv.height;
@@ -1399,7 +1402,6 @@ async function fastExport(list,withIntro=true,retry=null){
   document.body.classList.add('running');fastBusy=true;seenA=new WeakMap();
   const intro=S.intro.on&&withIntro;
   const total=list.reduce((s2,c)=>s2+(c.b-c.a)/c.speed+(c.spot&&c.spot.fz!==false?spotFz(c):0)+(c.cf?(+c.cfd||3):0)+new Set((c.arrows||[]).filter(a=>a.fz!==false).map(a=>+a.t0||0)).size*(+c.afd||3),0)+(intro?(S.intro.dur||3):0);
-  if(fh){try{ws=await fh.createWritable()}catch(e){ws=null;fh=null}}
   const target=ws?new Mp4Muxer.FileSystemWritableFileStreamTarget(ws):new Mp4Muxer.ArrayBufferTarget(),muxer=new Mp4Muxer.Muxer({target,video:{codec:'avc',width:W,height:H,frameRate:fps},fastStart:ws?{expectedVideoChunks:Math.ceil(total*fps*2)+fps*60}:'in-memory',firstTimestampBehavior:'offset'});
   let encErr=null;const enc=new VideoEncoder({output:(ch,meta)=>{try{muxer.addVideoChunk(ch,meta)}catch(e){encErr=e}},error:e=>{encErr=e}});enc.configure({...cfg,framerate:fps});
   let outT=0,nF=0,lastFrame=null,lastFrameT=-1,slow=0;const t0=performance.now();
@@ -1480,7 +1482,8 @@ async function fastExport(list,withIntro=true,retry=null){
   const extra='בלי קול · נוצר תוך '+Math.round(secs)+' שנ׳'+(soft?' · מצב תואם':'');
   if(fh){const file=await fh.getFile();if(file.size<2000){$('#expnote').textContent='הקובץ שנשמר יצא ריק. נסה שוב, או השתמש בייצוא הרגיל.';toast('הקובץ יצא ריק');return}showResult(file,'mp4',extra);$('#fn').value=fh.name.replace(/\.mp4$/i,'');$('#savenote').textContent='נשמר: '+fh.name+', בתיקייה שבחרת. אפשר לשמור עותק נוסף בלחיצה על "שמור…".';toast('הסרטון נשמר: '+fh.name);return}
   const blob=new Blob([target.buffer],{type:'video/mp4'});showResult(blob,'mp4',extra);
-  saveBlob(blob,defaultName()+'.mp4','סרטון','video/mp4','mp4');
+  if(!asked)saveBlob(blob,defaultName()+'.mp4','סרטון','video/mp4','mp4');
+  else $('#savenote').textContent='לא הצלחתי לשמור ישר לתיקייה שבחרת. לחץ על "שמור…" כדי לשמור את הסרטון.';
 }
 function defaultName(){const dt=new Date(),d2=n=>String(n).padStart(2,'0');return($('#fn').dataset.edited&&$('#fn').value.trim()?$('#fn').value.replace(/\.(mp4|webm)$/i,''):((S.intro.title||'קטעי כדורגל')+' '+d2(dt.getDate())+'-'+d2(dt.getMonth()+1)+'-'+dt.getFullYear())).replace(/[\\/:*?"<>|]/g,'').trim()||'clips'}
 function showResult(blob,ext,extra){
