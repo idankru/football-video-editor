@@ -1315,9 +1315,9 @@ async function playSeq(list,record,withIntro=true){
 /* ---------- fast export: WebCodecs H.264 + MP4, faster than real time, no audio ---------- */
 const MUX_URL='https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/build/mp4-muxer.js';
 function loadMuxer(){if(window.Mp4Muxer)return Promise.resolve();return new Promise((res,rej)=>{const el=document.createElement('script');el.src=MUX_URL;el.onload=()=>window.Mp4Muxer?res():rej(new Error('missing'));el.onerror=()=>rej(new Error('load'));document.head.appendChild(el)})}
-async function pickCodec(W,H){const br=rate();
+async function pickCodec(W,H,soft){const br=rate();
   for(const codec of['avc1.640034','avc1.640033','avc1.640028','avc1.4d0034','avc1.4d0028','avc1.42E034','avc1.42E01F']){
-    const cfg={codec,width:W,height:H,bitrate:br,framerate:S.fps,avc:{format:'avc'}};
+    const cfg={codec,width:W,height:H,bitrate:br,framerate:S.fps,avc:{format:'avc'},...(soft?{hardwareAcceleration:'prefer-software'}:{})};
     try{const q=await VideoEncoder.isConfigSupported(cfg);if(q&&q.supported)return cfg}catch(e){}}
   return null}
 const BOX_URL='https://cdn.jsdelivr.net/npm/mp4box@0.5.3/dist/mp4box.all.min.js';
@@ -1372,18 +1372,18 @@ function decodeRange(dm,from,to,onFrame,tok,afterBatch){
     done=true;try{dec.close()}catch(_){}resolve();
   });
 }
-async function fastExport(list,withIntro=true){
+async function fastExport(list,withIntro=true,retry=null){
   if(!v.src||!list.length)return toast('אין קטעים. הוסף קטע קודם.');
   if(!window.VideoEncoder||!window.VideoFrame)return toast('הייצוא המהיר צריך Chrome או Edge עדכני. אפשר להשתמש בייצוא הרגיל.');
   /* choose where to save first, while the click still counts, then write straight to that file */
-  let fh=null,ws=null;
-  if(canPick){
+  let fh=retry?retry.fh:null,ws=null;const soft=!!retry;
+  if(canPick&&!retry){
     try{fh=await window.showSaveFilePicker({suggestedName:defaultName()+'.mp4',types:[{description:'סרטון MP4',accept:{'video/mp4':['.mp4']}}]})}
     catch(e){if(e&&e.name==='AbortError')return toast('הייצוא בוטל: לא נבחר מקום לשמירה');fh=null}
   }
   $('#expnote').textContent='טוען את רכיבי הייצוא המהיר…';
   try{await loadScript(MUX_URL,'Mp4Muxer');await loadScript(BOX_URL,'MP4Box')}catch(e){$('#expnote').textContent='';return toast('לא הצלחתי לטעון את רכיבי הייצוא המהיר. צריך חיבור לאינטרנט בפעם הראשונה.')}
-  const W=cv.width,H=cv.height,cfg=await pickCodec(W,H);
+  const W=cv.width,H=cv.height,cfg=await pickCodec(W,H,soft);
   if(!cfg){$('#expnote').textContent='';return toast('המחשב לא מצליח לקודד MP4 בגודל הזה. נסה "עד 1080p".')}
   stopSeq();await frame();
   const tok={stop:false};run=tok;v.pause();S.spot=S.capMode=S.ghostMode=S.arrMode=false;S.cardPrev=false;clipsUI();modeUI();
@@ -1426,7 +1426,7 @@ async function fastExport(list,withIntro=true){
     v.playbackRate=Math.max(sp*.5,Math.min(sp*3,50*sp/fps,50/30));v.requestVideoFrameCallback(step);
     v.play().catch(()=>finish());
   });
-  let ok=false;
+  let ok=false,failErr=null;
   try{
     if(intro){const d=S.intro.dur||3;await still(d,sec=>({card:true,k:Math.max(0,Math.min(1,sec/.4,(d-sec)/.4))}))}
     for(const c of list){
@@ -1452,8 +1452,8 @@ async function fastExport(list,withIntro=true){
       if(!tok.stop&&!encErr)await run2(from,c.b);
     }
     if(encErr)throw encErr;
-    if(!tok.stop){await enc.flush();muxer.finalize();if(ws){await ws.close();ws=null}ok=true}
-  }catch(e){toast('הייצוא המהיר נכשל'+(e&&e.message?': '+e.message:'')+'. אפשר לנסות את הייצוא הרגיל.')}
+    if(!tok.stop){if(!nF)throw new Error('לא נוצרו פריימים');await enc.flush();if(encErr)throw encErr;muxer.finalize();if(ws){await ws.close();ws=null}ok=true}
+  }catch(e){failErr=e;console.error('fast export failed',e)}
   finally{
     try{if(enc.state!=='closed')enc.close()}catch(e){}
     if(ws){try{await ws.abort()}catch(e){}ws=null}
@@ -1462,10 +1462,16 @@ async function fastExport(list,withIntro=true){
     document.body.classList.remove('running');$('#pg').style.width='0';
   }
   const secs=(performance.now()-t0)/1000;
+  if(!ok&&failErr&&!tok.stop){
+    if(!soft){toast('המקודד של המחשב נכשל. מנסה שוב במצב תואם…');return fastExport(list,withIntro,{fh})}
+    if(fh){try{await fh.remove()}catch(e){}}
+    const msg='הייצוא המהיר נכשל גם במצב תואם'+(failErr&&failErr.message?' ('+failErr.message+')':'')+'. השתמש בייצוא הרגיל, ושלח לי את ההודעה הזו כדי שאבדוק.';
+    $('#expnote').textContent=msg;toast('הייצוא המהיר נכשל');return;
+  }
   $('#expnote').textContent=ok?'הסרטון ('+fmt(outT)+') יוצא תוך '+Math.round(secs)+' שניות'+(slow?' (חלק מהקבצים בפורמט שדרש ייצוא איטי יותר)':'')+'.':'';
-  if(!ok){if(tok.stop)toast('הייצוא בוטל');return}
-  const extra='בלי קול · נוצר תוך '+Math.round(secs)+' שנ׳';
-  if(fh){const file=await fh.getFile();showResult(file,'mp4',extra);$('#fn').value=fh.name.replace(/\.mp4$/i,'');$('#savenote').textContent='נשמר: '+fh.name+', בתיקייה שבחרת. אפשר לשמור עותק נוסף בלחיצה על "שמור…".';toast('הסרטון נשמר: '+fh.name);return}
+  if(!ok){if(tok.stop){toast('הייצוא בוטל');if(fh){try{await fh.remove()}catch(e){}}}return}
+  const extra='בלי קול · נוצר תוך '+Math.round(secs)+' שנ׳'+(soft?' · מצב תואם':'');
+  if(fh){const file=await fh.getFile();if(file.size<2000){$('#expnote').textContent='הקובץ שנשמר יצא ריק. נסה שוב, או השתמש בייצוא הרגיל.';toast('הקובץ יצא ריק');return}showResult(file,'mp4',extra);$('#fn').value=fh.name.replace(/\.mp4$/i,'');$('#savenote').textContent='נשמר: '+fh.name+', בתיקייה שבחרת. אפשר לשמור עותק נוסף בלחיצה על "שמור…".';toast('הסרטון נשמר: '+fh.name);return}
   const blob=new Blob([target.buffer],{type:'video/mp4'});showResult(blob,'mp4',extra);
   saveBlob(blob,defaultName()+'.mp4','סרטון','video/mp4','mp4');
 }
