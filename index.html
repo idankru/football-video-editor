@@ -1315,9 +1315,15 @@ async function playSeq(list,record,withIntro=true){
 /* ---------- fast export: WebCodecs H.264 + MP4, faster than real time, no audio ---------- */
 const MUX_URL='https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/build/mp4-muxer.js';
 function loadMuxer(){if(window.Mp4Muxer)return Promise.resolve();return new Promise((res,rej)=>{const el=document.createElement('script');el.src=MUX_URL;el.onload=()=>window.Mp4Muxer?res():rej(new Error('missing'));el.onerror=()=>rej(new Error('load'));document.head.appendChild(el)})}
-async function pickCodec(W,H,soft){const br=rate();
-  for(const codec of['avc1.640034','avc1.640033','avc1.640028','avc1.4d0034','avc1.4d0028','avc1.42E034','avc1.42E01F']){
-    const cfg={codec,width:W,height:H,bitrate:br,framerate:S.fps,avc:{format:'avc'},...(soft?{hardwareAcceleration:'prefer-software'}:{})};
+/* pick the lowest H.264 level that fits size and frame rate (players and analysis apps expect e.g. 4.0 for 1080p25, not 5.2) */
+function avcLevel(W,H,fps,br){const mbf=Math.ceil(W/16)*Math.ceil(H/16),mbs=mbf*fps;
+  const L=[[30,1620,40500,10e6],[31,3600,108000,14e6],[32,5120,216000,20e6],[40,8192,245760,20e6],[41,8192,245760,50e6],[42,8704,522240,50e6],[50,22080,589824,135e6],[51,36864,983040,240e6],[52,36864,2073600,240e6]];
+  for(const[l,f,s2,b]of L)if(mbf<=f&&mbs<=s2&&br<=b*1.25)return l;return 52}
+async function pickCodec(W,H,soft,fps){fps=fps||S.fps;const br=rate(),lv=avcLevel(W,H,fps,br),hx=n=>n.toString(16).padStart(2,'0').toUpperCase();
+  const lvls=[40,41,42,50,51,52].filter(l=>l>=lv);if(!lvls.includes(lv))lvls.unshift(lv);
+  const codecs=[...lvls.map(l=>'avc1.6400'+hx(l)),...lvls.map(l=>'avc1.4D00'+hx(l)),...lvls.map(l=>'avc1.42E0'+hx(l)),'avc1.640034','avc1.42E01F'];
+  for(const codec of codecs){
+    const cfg={codec,width:W,height:H,bitrate:br,bitrateMode:'variable',latencyMode:'quality',framerate:fps,avc:{format:'avc'},...(soft?{hardwareAcceleration:'prefer-software'}:{})};
     try{const q=await VideoEncoder.isConfigSupported(cfg);if(q&&q.supported)return cfg}catch(e){}}
   return null}
 const BOX_URL='https://cdn.jsdelivr.net/npm/mp4box@0.5.3/dist/mp4box.all.min.js';
@@ -1383,16 +1389,18 @@ async function fastExport(list,withIntro=true,retry=null){
   }
   $('#expnote').textContent='טוען את רכיבי הייצוא המהיר…';
   try{await loadScript(MUX_URL,'Mp4Muxer');await loadScript(BOX_URL,'MP4Box')}catch(e){$('#expnote').textContent='';return toast('לא הצלחתי לטעון את רכיבי הייצוא המהיר. צריך חיבור לאינטרנט בפעם הראשונה.')}
-  const W=cv.width,H=cv.height,cfg=await pickCodec(W,H,soft);
+  const W=cv.width,H=cv.height;
+  const dm0=await demux(srcById(srcOf(list[0])));
+  const fps=dm0&&dm0.fps>=23&&dm0.fps<=61?Math.round(dm0.fps):S.fps,dt=1/fps;
+  const cfg=await pickCodec(W,H,soft,fps);
   if(!cfg){$('#expnote').textContent='';return toast('המחשב לא מצליח לקודד MP4 בגודל הזה. נסה "עד 1080p".')}
   stopSeq();await frame();
   const tok={stop:false};run=tok;v.pause();S.spot=S.capMode=S.ghostMode=S.arrMode=false;S.cardPrev=false;clipsUI();modeUI();
   document.body.classList.add('running');fastBusy=true;seenA=new WeakMap();
-  const dm0=await demux(srcById(srcOf(list[0])));
-  const fps=dm0&&dm0.fps>=23&&dm0.fps<=61?Math.round(dm0.fps):S.fps,dt=1/fps,intro=S.intro.on&&withIntro;
+  const intro=S.intro.on&&withIntro;
   const total=list.reduce((s2,c)=>s2+(c.b-c.a)/c.speed+(c.spot&&c.spot.fz!==false?spotFz(c):0)+(c.cf?(+c.cfd||3):0)+new Set((c.arrows||[]).filter(a=>a.fz!==false).map(a=>+a.t0||0)).size*(+c.afd||3),0)+(intro?(S.intro.dur||3):0);
   if(fh){try{ws=await fh.createWritable()}catch(e){ws=null;fh=null}}
-  const target=ws?new Mp4Muxer.FileSystemWritableFileStreamTarget(ws):new Mp4Muxer.ArrayBufferTarget(),muxer=new Mp4Muxer.Muxer({target,video:{codec:'avc',width:W,height:H,frameRate:fps},fastStart:ws?false:'in-memory',firstTimestampBehavior:'offset'});
+  const target=ws?new Mp4Muxer.FileSystemWritableFileStreamTarget(ws):new Mp4Muxer.ArrayBufferTarget(),muxer=new Mp4Muxer.Muxer({target,video:{codec:'avc',width:W,height:H,frameRate:fps},fastStart:ws?{expectedVideoChunks:Math.ceil(total*fps*2)+fps*60}:'in-memory',firstTimestampBehavior:'offset'});
   let encErr=null;const enc=new VideoEncoder({output:(ch,meta)=>{try{muxer.addVideoChunk(ch,meta)}catch(e){encErr=e}},error:e=>{encErr=e}});enc.configure({...cfg,framerate:fps});
   let outT=0,nF=0,lastFrame=null,lastFrameT=-1,slow=0;const t0=performance.now();
   const prog=()=>{const pct=Math.min(100,outT/total*100),el=(performance.now()-t0)/1000;$('#pg').style.width=pct+'%';$('#expnote').textContent='ייצוא מהיר… '+Math.round(pct)+'%'+(el>1?' · פי '+(outT/el).toFixed(1)+' מזמן אמת':'')};
