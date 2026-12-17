@@ -1382,34 +1382,36 @@ async function fastExport(list,withIntro=true){
   stopSeq();await frame();
   const tok={stop:false};run=tok;v.pause();S.spot=S.capMode=S.ghostMode=S.arrMode=false;S.cardPrev=false;clipsUI();modeUI();
   document.body.classList.add('running');fastBusy=true;seenA=new WeakMap();
-  const fps=S.fps,dt=1/fps,intro=S.intro.on&&withIntro;
+  const dm0=await demux(srcById(srcOf(list[0])));
+  const fps=dm0&&dm0.fps>=23&&dm0.fps<=61?Math.round(dm0.fps):S.fps,dt=1/fps,intro=S.intro.on&&withIntro;
   const total=list.reduce((s2,c)=>s2+(c.b-c.a)/c.speed+(c.spot&&c.spot.fz!==false?spotFz(c):0)+(c.cf?(+c.cfd||3):0)+new Set((c.arrows||[]).filter(a=>a.fz!==false).map(a=>+a.t0||0)).size*(+c.afd||3),0)+(intro?(S.intro.dur||3):0);
-  const target=new Mp4Muxer.ArrayBufferTarget(),muxer=new Mp4Muxer.Muxer({target,video:{codec:'avc',width:W,height:H},fastStart:'in-memory',firstTimestampBehavior:'offset'});
-  let encErr=null;const enc=new VideoEncoder({output:(ch,meta)=>{try{muxer.addVideoChunk(ch,meta)}catch(e){encErr=e}},error:e=>{encErr=e}});enc.configure(cfg);
-  let outT=0,nF=0,lastOut=-1,lastFrame=null,lastFrameT=-1,slow=0;const t0=performance.now();
+  const target=new Mp4Muxer.ArrayBufferTarget(),muxer=new Mp4Muxer.Muxer({target,video:{codec:'avc',width:W,height:H,frameRate:fps},fastStart:'in-memory',firstTimestampBehavior:'offset'});
+  let encErr=null;const enc=new VideoEncoder({output:(ch,meta)=>{try{muxer.addVideoChunk(ch,meta)}catch(e){encErr=e}},error:e=>{encErr=e}});enc.configure({...cfg,framerate:fps});
+  let outT=0,nF=0,lastFrame=null,lastFrameT=-1,slow=0;const t0=performance.now();
   const prog=()=>{const pct=Math.min(100,outT/total*100),el=(performance.now()-t0)/1000;$('#pg').style.width=pct+'%';$('#expnote').textContent='ייצוא מהיר… '+Math.round(pct)+'%'+(el>1?' · פי '+(outT/el).toFixed(1)+' מזמן אמת':'')};
-  const emit=o=>{if(outT<=lastOut+1e-6)return;vclock=outT*1000;render(o);const f=new VideoFrame(cv,{timestamp:Math.round(outT*1e6),duration:Math.round(dt*1e6)});enc.encode(f,{keyFrame:nF%(fps*2)===0});f.close();nF++;lastOut=outT};
+  /* constant frame rate: frame n is always at n/fps, one keyframe every second */
+  const emit=o=>{outT=nF*dt;vclock=outT*1000;render(o);const f=new VideoFrame(cv,{timestamp:Math.round(outT*1e6),duration:Math.round(dt*1e6)});enc.encode(f,{keyFrame:nF%fps===0});f.close();nF++;outT=nF*dt};
   const drain=async()=>{while(enc.encodeQueueSize>6&&!encErr&&!tok.stop)await new Promise(q=>setTimeout(q,3))};
-  const still=async(dur,fn)=>{const n=Math.max(1,Math.round(dur*fps));for(let i=0;i<n&&!tok.stop&&!encErr;i++){emit(fn(i/fps));outT+=dt;if(i%8===0){await drain();prog();await new Promise(q=>setTimeout(q,0))}}};
-  /* decoder path: every frame, as fast as the computer can decode and encode */
+  const still=async(dur,fn)=>{const n=Math.max(1,Math.round(dur*fps));for(let i=0;i<n&&!tok.stop&&!encErr;i++){emit(fn(i/fps));if(i%8===0){await drain();prog();await new Promise(q=>setTimeout(q,0))}}};
+  /* decoder path: each output tick shows the newest source frame at or before that moment */
   const seg=async(dm,c,from,to,ovf)=>{
-    const sp=c.speed||1,base=outT;let first=true;
+    const sp=c.speed||1,base=outT,endOut=base+(to-from)/sp;let pf=null,pt=0;
+    const flush=lim=>{while(pf&&nF*dt<lim-1e-6&&!encErr&&!tok.stop){frameSrc=pf;vtNow=pt;emit(ovf())}};
     await decodeRange(dm,from,to,(f,t)=>{
-      if(lastFrame)lastFrame.close();lastFrame=f;lastFrameT=t;
-      const ot=base+Math.max(0,t-from)/sp;
-      if(first||ot>=lastOut+dt*.98){first=false;outT=ot;frameSrc=f;vtNow=t;emit(ovf())}
+      flush(base+Math.max(0,t-from)/sp);
+      if(lastFrame&&lastFrame!==f)lastFrame.close();lastFrame=f;lastFrameT=t;pf=f;pt=t;
     },tok,async()=>{await drain();prog()});
-    outT=Math.max(lastOut+dt,base+(to-from)/sp);
+    flush(endOut);
   };
   const frameAt=async(dm,t)=>{let got=null,gt=0;await decodeRange(dm,t,t+.5,(f,tt)=>{if(!got){got=f;gt=tt}else f.close()},tok);if(got){if(lastFrame)lastFrame.close();lastFrame=got;lastFrameT=gt}};
-  /* fallback for files the decoder cannot read: play on screen, at a rate that drops no frames */
+  /* fallback for files the decoder cannot read: play on screen at a rate that drops no frames */
   const segPlay=(c,from,to,ovf)=>new Promise(async res=>{
-    slow++;const sp=c.speed||1,base=outT;let done=false,busy=false;frameSrc=null;vtNow=null;
-    const finish=()=>{if(done)return;done=true;clearInterval(guard);v.pause();outT=Math.max(lastOut+dt,base+(to-from)/sp);res()};
+    slow++;const sp=c.speed||1,base=outT,endOut=base+(to-from)/sp;let done=false,busy=false;frameSrc=null;vtNow=null;
+    const finish=()=>{if(done)return;done=true;clearInterval(guard);v.pause();while(nF*dt<endOut-1e-6&&!encErr&&!tok.stop)emit(ovf());res()};
     const step=async(now,meta)=>{
       if(done)return;if(tok.stop||encErr){finish();return}
       const m=meta.mediaTime;if(m>=to-1e-3){finish();return}
-      const ot=base+Math.max(0,m-from)/sp;if(ot>=lastOut+dt*.98||lastOut<base){outT=ot;emit(ovf())}
+      const ot=base+Math.max(0,m-from)/sp;while(nF*dt<ot+dt*.5&&!encErr)emit(ovf());
       if(!busy&&enc.encodeQueueSize>8){busy=true;v.pause();await drain();busy=false;if(!done)v.play().catch(()=>{})}
       prog();v.requestVideoFrameCallback(step)};
     const guard=setInterval(()=>{if(v.ended||v.currentTime>=to+.25)finish()},150);
