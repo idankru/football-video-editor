@@ -453,7 +453,7 @@ const $=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d');
 const v=document.createElement('video');
 v.playsInline=true;v.preload='auto';v.setAttribute('playsinline','');
-v.style.cssText='position:fixed;left:0;bottom:0;width:160px;height:90px;opacity:.01;pointer-events:none;z-index:-1';
+v.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none';
 document.body.appendChild(v);
 const FR=1/25;
 let capTrack=null,lastRF=0,key=null,frameFn=null,run=null,aCtx=null,aDest=null,dl=null,resBlob=null,resExt='webm',dragTL=false,pd=null,undo=null;
@@ -739,7 +739,7 @@ v.addEventListener('pause',()=>{vfcOn=false});
 function loop(){
   const vfcDriving=vfcOn&&!v.paused;
   if(!fastBusy&&!vfcDriving&&(v.readyState>=2||frameFn)){render(frameFn?frameFn():S.cardPrev?{card:true,k:1}:editOpts());if(capTrack&&capTrack.requestFrame){const n=performance.now();if(n-lastRF>=1000/S.fps-4){lastRF=n;try{capTrack.requestFrame()}catch(e){}}}}
-  else if(!fastBusy&&vfcDriving&&performance.now()-lastVF>120&&(v.readyState>=2||frameFn)){render(frameFn?frameFn():S.cardPrev?{card:true,k:1}:editOpts())}
+  else if(!fastBusy&&vfcDriving&&performance.now()-lastVF>120&&(v.readyState>=2||frameFn)){render(frameFn?frameFn():S.cardPrev?{card:true,k:1}:editOpts());if(capTrack&&capTrack.requestFrame){const n=performance.now();if(n-lastRF>=1000/S.fps-4){lastRF=n;try{capTrack.requestFrame()}catch(e){}}}}
   if(!dragTL)$('#tl').value=v.currentTime;
   {const ft=document.getElementById('fstc');if(ft&&document.body.classList.contains('fs'))ft.textContent=fmt(v.currentTime)+' / '+fmt(v.duration)}$('#tc').textContent=fmt(v.currentTime)+' / '+fmt(v.duration);fxPlayhead();
   freezeWatch();
@@ -1414,17 +1414,16 @@ async function fastExport(list,withIntro=true,retry=null){
   /* fallback for files the decoder cannot read: play on screen at a rate that drops no frames */
   const segPlay=(c,from,to,ovf)=>new Promise(async res=>{
     slow++;const sp=c.speed||1,base=outT,endOut=base+(to-from)/sp;let done=false,busy=false;frameSrc=null;vtNow=null;
-    const finish=()=>{if(done)return;done=true;clearInterval(guard);v.pause();while(nF*dt<endOut-1e-6&&!encErr&&!tok.stop)emit(ovf());res()};
-    const step=async(now,meta)=>{
+    const finish=()=>{if(done)return;done=true;v.pause();while(nF*dt<endOut-1e-6&&!encErr&&!tok.stop)emit(ovf());res()};
+    const tick=async()=>{
       if(done)return;if(tok.stop||encErr){finish();return}
-      const m=meta.mediaTime;if(m>=to-1e-3){finish();return}
+      const m=v.currentTime;if(m>=to-1e-3||v.ended){finish();return}
       const ot=base+Math.max(0,m-from)/sp;while(nF*dt<ot+dt*.5&&!encErr)emit(ovf());
       if(!busy&&enc.encodeQueueSize>8){busy=true;v.pause();await drain();busy=false;if(!done)v.play().catch(()=>{})}
-      prog();v.requestVideoFrameCallback(step)};
-    const guard=setInterval(()=>{if(v.ended||v.currentTime>=to+.25)finish()},150);
+      prog();requestAnimationFrame(tick)};
     await seek(from);if(tok.stop){finish();return}
-    v.playbackRate=Math.max(sp*.5,Math.min(sp*3,50*sp/fps,50/30));v.requestVideoFrameCallback(step);
-    v.play().catch(()=>finish());
+    v.playbackRate=Math.max(sp*.5,Math.min(sp*2,50*sp/fps));
+    v.play().then(()=>requestAnimationFrame(tick)).catch(()=>finish());
   });
   let ok=false,failErr=null;
   try{
