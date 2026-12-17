@@ -1375,6 +1375,12 @@ function decodeRange(dm,from,to,onFrame,tok,afterBatch){
 async function fastExport(list,withIntro=true){
   if(!v.src||!list.length)return toast('אין קטעים. הוסף קטע קודם.');
   if(!window.VideoEncoder||!window.VideoFrame)return toast('הייצוא המהיר צריך Chrome או Edge עדכני. אפשר להשתמש בייצוא הרגיל.');
+  /* choose where to save first, while the click still counts, then write straight to that file */
+  let fh=null,ws=null;
+  if(canPick){
+    try{fh=await window.showSaveFilePicker({suggestedName:defaultName()+'.mp4',types:[{description:'סרטון MP4',accept:{'video/mp4':['.mp4']}}]})}
+    catch(e){if(e&&e.name==='AbortError')return toast('הייצוא בוטל: לא נבחר מקום לשמירה');fh=null}
+  }
   $('#expnote').textContent='טוען את רכיבי הייצוא המהיר…';
   try{await loadScript(MUX_URL,'Mp4Muxer');await loadScript(BOX_URL,'MP4Box')}catch(e){$('#expnote').textContent='';return toast('לא הצלחתי לטעון את רכיבי הייצוא המהיר. צריך חיבור לאינטרנט בפעם הראשונה.')}
   const W=cv.width,H=cv.height,cfg=await pickCodec(W,H);
@@ -1385,7 +1391,8 @@ async function fastExport(list,withIntro=true){
   const dm0=await demux(srcById(srcOf(list[0])));
   const fps=dm0&&dm0.fps>=23&&dm0.fps<=61?Math.round(dm0.fps):S.fps,dt=1/fps,intro=S.intro.on&&withIntro;
   const total=list.reduce((s2,c)=>s2+(c.b-c.a)/c.speed+(c.spot&&c.spot.fz!==false?spotFz(c):0)+(c.cf?(+c.cfd||3):0)+new Set((c.arrows||[]).filter(a=>a.fz!==false).map(a=>+a.t0||0)).size*(+c.afd||3),0)+(intro?(S.intro.dur||3):0);
-  const target=new Mp4Muxer.ArrayBufferTarget(),muxer=new Mp4Muxer.Muxer({target,video:{codec:'avc',width:W,height:H,frameRate:fps},fastStart:'in-memory',firstTimestampBehavior:'offset'});
+  if(fh){try{ws=await fh.createWritable()}catch(e){ws=null;fh=null}}
+  const target=ws?new Mp4Muxer.FileSystemWritableFileStreamTarget(ws):new Mp4Muxer.ArrayBufferTarget(),muxer=new Mp4Muxer.Muxer({target,video:{codec:'avc',width:W,height:H,frameRate:fps},fastStart:ws?false:'in-memory',firstTimestampBehavior:'offset'});
   let encErr=null;const enc=new VideoEncoder({output:(ch,meta)=>{try{muxer.addVideoChunk(ch,meta)}catch(e){encErr=e}},error:e=>{encErr=e}});enc.configure({...cfg,framerate:fps});
   let outT=0,nF=0,lastFrame=null,lastFrameT=-1,slow=0;const t0=performance.now();
   const prog=()=>{const pct=Math.min(100,outT/total*100),el=(performance.now()-t0)/1000;$('#pg').style.width=pct+'%';$('#expnote').textContent='ייצוא מהיר… '+Math.round(pct)+'%'+(el>1?' · פי '+(outT/el).toFixed(1)+' מזמן אמת':'')};
@@ -1445,10 +1452,11 @@ async function fastExport(list,withIntro=true){
       if(!tok.stop&&!encErr)await run2(from,c.b);
     }
     if(encErr)throw encErr;
-    if(!tok.stop){await enc.flush();muxer.finalize();ok=true}
+    if(!tok.stop){await enc.flush();muxer.finalize();if(ws){await ws.close();ws=null}ok=true}
   }catch(e){toast('הייצוא המהיר נכשל'+(e&&e.message?': '+e.message:'')+'. אפשר לנסות את הייצוא הרגיל.')}
   finally{
     try{if(enc.state!=='closed')enc.close()}catch(e){}
+    if(ws){try{await ws.abort()}catch(e){}ws=null}
     if(lastFrame){try{lastFrame.close()}catch(e){}lastFrame=null}
     frameSrc=null;vtNow=null;fastBusy=false;vclock=null;seenA=new WeakMap();v.pause();v.playbackRate=+$('#vrate').value||1;run=null;
     document.body.classList.remove('running');$('#pg').style.width='0';
@@ -1456,8 +1464,12 @@ async function fastExport(list,withIntro=true){
   const secs=(performance.now()-t0)/1000;
   $('#expnote').textContent=ok?'הסרטון ('+fmt(outT)+') יוצא תוך '+Math.round(secs)+' שניות'+(slow?' (חלק מהקבצים בפורמט שדרש ייצוא איטי יותר)':'')+'.':'';
   if(!ok){if(tok.stop)toast('הייצוא בוטל');return}
-  showResult(new Blob([target.buffer],{type:'video/mp4'}),'mp4','בלי קול · נוצר תוך '+Math.round(secs)+' שנ׳');
+  const extra='בלי קול · נוצר תוך '+Math.round(secs)+' שנ׳';
+  if(fh){const file=await fh.getFile();showResult(file,'mp4',extra);$('#fn').value=fh.name.replace(/\.mp4$/i,'');$('#savenote').textContent='נשמר: '+fh.name+', בתיקייה שבחרת. אפשר לשמור עותק נוסף בלחיצה על "שמור…".';toast('הסרטון נשמר: '+fh.name);return}
+  const blob=new Blob([target.buffer],{type:'video/mp4'});showResult(blob,'mp4',extra);
+  saveBlob(blob,defaultName()+'.mp4','סרטון','video/mp4','mp4');
 }
+function defaultName(){const dt=new Date(),d2=n=>String(n).padStart(2,'0');return($('#fn').dataset.edited&&$('#fn').value.trim()?$('#fn').value.replace(/\.(mp4|webm)$/i,''):((S.intro.title||'קטעי כדורגל')+' '+d2(dt.getDate())+'-'+d2(dt.getMonth()+1)+'-'+dt.getFullYear())).replace(/[\\/:*?"<>|]/g,'').trim()||'clips'}
 function showResult(blob,ext,extra){
     resBlob=blob;resExt=ext;
     const o=$('#out');if(o.src)URL.revokeObjectURL(o.src);o.src=URL.createObjectURL(resBlob);
